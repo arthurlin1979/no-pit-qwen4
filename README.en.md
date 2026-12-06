@@ -76,6 +76,19 @@ Reading it honestly:
 
 v1.2 **5/5 pass**, naked 2/5; throughput is the same with and without the contract (~4.1-4.4K tok/s) — the contract costs no prefill. Details: [`catalogue/speed.md`](./catalogue/speed.md).
 
+### Decode (estimated from the same runs, no rerun)
+
+Estimated from single-turn long-output rows in both archived result files (completion >= 200 tokens, short prompts so prefill is negligible; thinking tokens count inside completion):
+
+| | Rows | Avg | Fastest | Slowest |
+|---|---|---|---|---|
+| v1.2 (text-only) | 10 | 132.9 tok/s | 185.0 (R3L-01) | 114.2 |
+| Naked (text-only) | 16 | 157.1 tok/s | 201.2 (HLOG-009) | 104.3 |
+
+- Rows with images mix in image prefill; reference only (v1.2 164.7 / naked 114.5).
+- Both sit in the 100-200 tok/s band; the row sets differ and thinking volume varies, so the average gap is not a contract effect — the contract does not change decode.
+- Method: per-question `completion_tokens ÷ ms`, computed straight from the archived results, no rerun for this.
+
 ### History
 
 - For v1.2's per-item effect, see the v1.2 column above and the per-item table; all 8 target items still fail, verdict no measurable effect (see the v1.2 release notes).
