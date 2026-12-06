@@ -2,6 +2,8 @@
 
 [中文](./README.md) | English
 
+![鎮站之鳥](assets/pet.jpg)
+
 > 🆕 v1.1: tool discipline added (one tool call per turn). v1 (output-contract injection) + v1.1 = current default.
 > v1 (2026-12-06): qwen4 does not read Jinja — it renders through an encoder. The contract is injected server-side instead. Naked-run score 66/89 → 86/89.
 

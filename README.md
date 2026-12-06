@@ -2,6 +2,8 @@
 
 [English](./README.en.md) | 中文版
 
+![鎮站之鳥](assets/pet.jpg)
+
 > 🆕 v1.1：tool 紀律補上（單輪只許一個 tool call）。v1（輸出合約注入）＋v1.1＝現行預設。
 > v1（2026-12-06）：qwen4 不讀 Jinja，走 encoder——合約改由 server 側注入，裸考 66→86／89。
 
