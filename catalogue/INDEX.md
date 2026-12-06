@@ -4,6 +4,7 @@
 
 - [records.md](./records.md)：逐題紀錄（ability＋tools＋code）。
 - [speed.md](./speed.md)：速度 4 題＋512K needle。
+- [LLM-Test-100-compare.md](./LLM-Test-100-compare.md)：100 題逐題對照（裸考 vs v1.2，每題過掛與失敗原因）。
 - 原編號保留（V2-Qxxx／EXT-xxx）；缺號不補。
 
 ## 使用限制

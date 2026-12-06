@@ -32,19 +32,7 @@ Scope: basalt main (builds with `qwen4exp`) + Qwen4-35B-A3B packs. Primary valid
 
 ## Measured results (checked 2026-12-06; 5060 Ti 16G; basalt main@89c9403; NVFP4 pack; ctx 524288)
 
-| Suite | No injection (naked) | v1 (server injection) | Notes |
-|---|---|---|---|
-| Ability strict 89 | 66/89 | **87/89** | 19 fence deaths recovered; residuals V2-Q022 (noise), EXT-036 one-field content gap (see v1.1); V2-Q036 counting error fixed-or-absent in this run |
-| Code 11 (docker graded) | 9/11 | 9/11 (not rerun; grader already fence-tolerant) | EXT-047 1/6, EXT-048 8/9 fail |
-
-Total: **96/100** (ability 87 + code 9; baseline 93).
-| Tools 11 (inside ability) | — | **10/11** | only EXT-036 fails |
-| Speed 32K/64K/128K/200K | — | **4/4 correct** | prefill 5652/5121/4558/4285 tok/s |
-| 512K needle | — | 487,120 tokens found first try, 142s | prefill ~3400 tok/s despite SSD-spilled experts |
-
-Client-sent-contract control: 85/89 (server injection scores 86 — the position is right).
-
-### LLM-Test-100 (100 items) comparison
+### Simple version: with vs without
 
 | State | Score | Subsets |
 |---|---|---|
@@ -52,11 +40,17 @@ Client-sent-contract control: 85/89 (server injection scores 86 — the position
 | v1.2 injected | **68/100** | ability 55/84, code 8/11, speed 5/5 |
 | Delta | **+7** | ability +4, speed +3, code 0 |
 
+Paper: LLM-Test-100-v2hard (95 content + 5 speed), same paper and params (temp 1.0, top_p 0.95, seed 42).
+Per-item table (each item's naked/v1.2 pass-fail and failure cause): [`catalogue/LLM-Test-100-compare.md`](./catalogue/LLM-Test-100-compare.md).
+
 Reading it honestly:
 - **speed 2/5 -> 5/5** is a direct format effect: without the contract the model wraps the JSON or adds preamble, so the needle three-field match fails; with the contract it returns raw JSON.
-- The 100-item +7 has **17 items flipped to pass and 10 flipped to fail** (temp 1.0 noise), so +7 is not a clean signal; the gains concentrate in JSON-output items.
-- The cleanest comparison remains **Ability 89: 66 -> 87 (+21)**, because 19 items there died purely on fences.
-- Conclusion: the contract buys **format compliance**, not reasoning; a mixed paper like the 100 loses part of the gap to noise.
+- The +7 has **17 items flipped to pass and 10 flipped to fail** (temp 1.0 noise), so +7 is not a clean signal; the gains concentrate in JSON-output items.
+- Conclusion: the contract buys **format compliance**, not reasoning.
+
+### History
+
+- Older Ability-89 comparison (66 -> 87, +21; 19 items died on fences) lives in the v1/v1.1 release notes; the comparison above uses only this 100-item paper.
 
 ## Known limits (next to the scores, not hidden)
 1. V2-Q036 is a real error (valid_count 10 vs 5): the model's topology-counting weakness, outside contract scope.
@@ -67,6 +61,8 @@ Reading it honestly:
 ## Read first
 - [v1 release notes](./v1/RELEASE.md): why an encoder patch instead of Jinja
 - [v1.1 release notes](./v1.1/RELEASE.md): tool discipline
+- [v1.2 release notes](./v1.2/RELEASE.md): verbatim + check-before-act (experimental, no effect)
+- [100-item per-question comparison](./catalogue/LLM-Test-100-compare.md): naked vs v1.2, each item's pass/fail and failure cause
 - [BLOCKS.md](./BLOCKS.md): what was changed (project changes only)
 - [PITFALLS.md](./PITFALLS.md): pitfall lookup
 - [catalogue/](./catalogue/INDEX.md): per-question records of the 114
