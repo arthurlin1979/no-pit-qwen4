@@ -1,0 +1,14 @@
+no-pit-qwen4: Qwen4-35B-A3B output-discipline patches for basalt.
+
+Independent derivative work, not a fork of, or affiliated with, Qwen, jesdga,
+or the basalt project.
+
+Upstream layers (see THIRD_PARTY_NOTICES.md for details):
+- Model Qwen4-35B-A3B: Qwen team, Apache-2.0.
+- Basalt NVFP4 pack: jesdga, Apache-2.0.
+- Basalt engine: jesdga95, MIT.
+- Contract text: this series (no-pit-qwen38 v8), MIT.
+
+This package contains no model weights, packs, or engine binaries.
+
+Copyright (c) 2026 Arthur Lin. MIT License, see LICENSE.
