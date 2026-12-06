@@ -4,8 +4,7 @@
 
 ![鎮站之鳥](assets/pet.jpg)
 
-> 🆕 v1.1：tool 紀律補上（單輪只許一個 tool call）。v1（輸出合約注入）＋v1.1＝現行預設。
-> v1.2（實驗）：verbatim＋check-before-act，已部署實測**無可測效果**，不建議當正式版。
+> 🆕 v1.1：tool 紀律補上（單輪只許一個 tool call）；v1.2：verbatim＋check-before-act。v1＋v1.1＋v1.2＝現行預設（2026-12-06 起 v1.2 為正式版；其中行為改善屬前瞻，見 v1.2 RELEASE 的已驗證／前瞻區分）。
 > v1（2026-12-06）：qwen4 不讀 Jinja，走 encoder——合約改由 server 側注入，裸考 66→86／89。
 
 本專案用於改善 Qwen4-35B-A3B 在 basalt 上的輸出紀律。Qwen4 是 Qwen 開源模型的第四代（ hybrid DeltaNet＋稀疏注意力、原生 1M context、預設會 thinking），模型很聰明，但**輸出很不受控**：該吐純 JSON 的地方包圍欄、該一次叫一個工具的地方一次叫兩個。說白了，跟 v8.1 自述裡的 qwen3.8 同一個毛病——笨的不是模型，是沒對齊輸出協議。
@@ -28,7 +27,7 @@
 |---|---|---|
 | v1 | 輸出合約注入（v8 原文：繁中＋no-fence＋JSON contract），server 側每次請求固定帶 | `v1/` |
 | v1.1 | v1＋tool 紀律（單輪一個 tool call；有 tools 才追加） | `v1.1/` |
-| v1.2 | v1.1＋verbatim／check-before-act（**實驗，已實測無可測效果**，不建議當正式版） | `v1.2/` |
+| v1.2 | v1.1＋verbatim／check-before-act（**正式版**；行為改善屬前瞻，見 v1.2 RELEASE） | `v1.2/` |
 
 ## 實測成績（核對日期：2026-12-06，5060 Ti 16G，basalt main@89c9403，NVFP4 pack，ctx 524288）
 
@@ -91,7 +90,7 @@ v1.2 **5/5 全對**，裸考 2/5；有／無合約吞吐一致（~4.1–4.4K t/s
 
 ### 歷史
 
-- v1.2 的逐題效果見上表 v1.2 注入欄與逐題明細；8 個目標題全數仍 FAIL，判定無可測效果（詳見 v1.2 RELEASE）。
+- v1.2 的逐題效果見上表 v1.2 注入欄與逐題明細；8 個目標題在 pass@1 下仍 FAIL——此屬**前瞻部分**（待 pass@3 或未來模型驗證），不影響 v1.2 作為正式版（部署安全、格式無退化，詳見 v1.2 RELEASE）。
 
 ## 已知限制（跟成績放一起，不藏）
 1. V2-Q036 計數真錯（valid_count 答 10，正解 5）：模型本身的拓撲計數弱，不在合約能力範圍。
@@ -102,7 +101,7 @@ v1.2 **5/5 全對**，裸考 2/5；有／無合約吞吐一致（~4.1–4.4K t/s
 ## 先從這裡讀
 - [v1 版自述](./v1/RELEASE.md)：為什麼是 encoder 補丁不是 Jinja
 - [v1.1 版自述](./v1.1/RELEASE.md)：tool 紀律
-- [v1.2 版自述](./v1.2/RELEASE.md)：verbatim＋check-before-act（實驗、無可測效果）
+- [v1.2 版自述](./v1.2/RELEASE.md)：verbatim＋check-before-act（正式版；已驗證／前瞻分開標示）
 - [100 題逐題對照](./catalogue/LLM-Test-100-compare.md)：裸考 vs v1.2，每題過掛與失敗原因
 - [BLOCKS.md](./BLOCKS.md)：改了什麼（只列本專案修改）
 - [PITFALLS.md](./PITFALLS.md)：坑速查

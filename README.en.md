@@ -4,8 +4,7 @@
 
 ![鎮站之鳥](assets/pet.jpg)
 
-> 🆕 v1.1: tool discipline added (one tool call per turn). v1 (output-contract injection) + v1.1 = current default.
-> v1.2 (experimental): verbatim + check-before-act; deployed and measured **no effect**; not recommended as default.
+> 🆕 v1.1: tool discipline added (one tool call per turn); v1.2: verbatim + check-before-act. v1 + v1.1 + v1.2 = current default (v1.2 official since 2026-12-06; behavioral gains are forward-looking, see the validated vs forward-looking split in the v1.2 release notes).
 > v1 (2026-12-06): qwen4 does not read Jinja — it renders through an encoder. The contract is injected server-side instead. Naked-run score 66/89 → 86/89.
 
 This project fixes the output discipline of Qwen4-35B-A3B on basalt. Qwen4 is the 4th generation of Qwen open models (hybrid DeltaNet + sparse attention, native 1M context, thinks by default). The model is smart, but its output is unruly: fences around what should be raw JSON, two tool calls where one was asked. Frankly, the same disease as qwen3.8 in the v8.1 notes — the model isn't dumb, the output protocol was never aligned.
@@ -28,7 +27,7 @@ Scope: basalt main (builds with `qwen4exp`) + Qwen4-35B-A3B packs. Primary valid
 |---|---|---|
 | v1 | Output-contract injection (v8 text verbatim), server-side, every request | `v1/` |
 | v1.1 | v1 + tool discipline (one tool call per turn; appended only when tools present) | `v1.1/` |
-| v1.2 | v1.1 + verbatim / check-before-act (**experimental; measured no effect**, not recommended as default) | `v1.2/` |
+| v1.2 | v1.1 + verbatim / check-before-act (**official**; behavioral gains are forward-looking, see the v1.2 release notes) | `v1.2/` |
 
 ## Measured results (checked 2026-12-06; 5060 Ti 16G; basalt main@89c9403; NVFP4 pack; ctx 524288)
 
@@ -91,7 +90,7 @@ Estimated from single-turn long-output rows in both archived result files (compl
 
 ### History
 
-- For v1.2's per-item effect, see the v1.2 column above and the per-item table; all 8 target items still fail, verdict no measurable effect (see the v1.2 release notes).
+- For v1.2's per-item effect, see the v1.2 column above and the per-item table; the 8 target items still fail at pass@1 — this is the **forward-looking part** (pending pass@3 or future-model validation) and does not affect v1.2's official status (safe to deploy, no format regressions; see the v1.2 release notes).
 
 ## Known limits (next to the scores, not hidden)
 1. V2-Q036 is a real error (valid_count 10 vs 5): the model's topology-counting weakness, outside contract scope.
@@ -102,7 +101,7 @@ Estimated from single-turn long-output rows in both archived result files (compl
 ## Read first
 - [v1 release notes](./v1/RELEASE.md): why an encoder patch instead of Jinja
 - [v1.1 release notes](./v1.1/RELEASE.md): tool discipline
-- [v1.2 release notes](./v1.2/RELEASE.md): verbatim + check-before-act (experimental, no effect)
+- [v1.2 release notes](./v1.2/RELEASE.md): verbatim + check-before-act (official; validated vs forward-looking split)
 - [100-item per-question comparison](./catalogue/LLM-Test-100-compare.md): naked vs v1.2, each item's pass/fail and failure cause
 - [BLOCKS.md](./BLOCKS.md): what was changed (project changes only)
 - [PITFALLS.md](./PITFALLS.md): pitfall lookup

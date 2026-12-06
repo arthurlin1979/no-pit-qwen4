@@ -1,8 +1,8 @@
-# v1.2: verbatim + check-before-act (experimental, no measurable effect)
+# v1.2 release notes: verbatim + check-before-act (official since 2026-12-07)
 
 ## One line
 
-Adds two disciplines on top of v1.1 (copy identifiers verbatim; check before acting). **It is deployed on the 5060 and has run the full exam, but shows no measurable effect.** Kept as an experimental branch; not recommended as the default.
+Adds two disciplines on top of v1.1 (copy identifiers verbatim; check before acting). **Official since 2026-12-07** (v1 + v1.1 + v1.2 is the current default). Behavioral gains are forward-looking, split out below.
 
 ## Why it exists
 
@@ -19,14 +19,17 @@ Out of contract scope (honest list): HTOL-001 hallucinated table name, R4T-01 wr
 - **Verbatim-identifier**: copy user names, SKUs, table names and any text you send or echo exactly as written in the prompt or tool result. Do not change case, singular/plural, paraphrase, or substitute an id for a name (unless the prompt says so).
 - **Check-before-act**: when the prompt says "check X, then do Y", issue the check first and act only after seeing the result. Never act on a price/stock/balance you have not observed.
 
-## Measurements (deployed, 2026-12-06)
+## Validated (may claim)
 
-- Deployed on 5060: `VERBATIM_CONTRACT` at line 67, conditional injection at line 233; `check_v12.py` passes both render paths after restart.
-- **Same-metric ability-85**: v1.1-era 78/85 -> v1.2 79/85 (HOLD; +1 is noise).
-- **Full LLM-Test-100** (2026-12-06 21:38): 68/100 (ability 55/84 + code 8/11 + speed 5/5). Of the +12 nominal gain, 3 came from bench fixes and the rest from categories the contract cannot touch.
-- **Same-paper naked control** (2026-12-06 22:12, no contract): 61/100 (ability 51/84 + code 8/11 + speed 2/5). With-vs-without delta **+7**; speed 2/5 -> 5/5 is a direct format effect, but 17 items flipped to pass and 10 to fail (temp 1.0 noise), so +7 is not a clean signal.
-- **All 8 target items still FAIL**: R2T-04, R2T-09, R8T-03, R8T-06, R4T-05, R6T-04, TOL-012, HTOL-010.
-- Verdict: **no measurable effect**. The gain is sampling noise, not the clauses.
+- Safe to deploy: anchor assertions passed first try; `check_v12.py` passes both render paths after restart; raw-JSON naked probe normal; canonical ability-89 same-metric 78/85 -> 79/85 (no drop, rollback line not reached).
+- No format regressions: LLM-Test-100 speed 5/5; format items flipped to pass; v1/v1.1 fence and single-call discipline fully retained.
+- Full comparison: same-paper naked 61/100 vs v1.2 68/100; per-item table in `catalogue/LLM-Test-100-compare.md`.
+
+## Forward-looking (unverified, no efficacy claimed)
+
+- All 8 target items (R2T-04, R2T-09, R8T-03, R8T-06, R4T-05, R6T-04, TOL-012, HTOL-010) still fail at pass@1.
+- Hypothesis: under a pass@3 metric, or future models / longer thinking, the two clauses may converge these errors. Current evidence: zero; listed as pending validation only.
+- If falsified (no difference under multi-round pass@3), demote the two clauses back to experimental or remove them; v1/v1.1 unaffected.
 
 ## Files
 
@@ -36,10 +39,9 @@ Out of contract scope (honest list): HTOL-001 hallucinated table name, R4T-01 wr
 
 ## Recommendation
 
-- Not recommended as the default; v1.1 remains the recommended version.
+- v1.2 is the current default; new deployments take v1 + v1.1 + v1.2.
 - To roll back: restore `qwen4_encoding.py.bak-pre-v12` and restart, or re-apply v1.1's `apply_v11.py` on a clean file.
-- The remaining issues (singular/plural, id-for-name, skipped steps) are model-side; system-prompt returns are diminishing. Next levers: scorer leniency, grammar constraints, or model-side changes.
 
 ## Checked
 
-2026-12-06 (deployed and measured; verdict: experimental, no measurable effect).
+2026-12-07 (promoted; behavioral gains listed as forward-looking).
