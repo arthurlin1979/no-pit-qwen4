@@ -24,6 +24,7 @@ Out of contract scope (honest list): HTOL-001 hallucinated table name, R4T-01 wr
 - Deployed on 5060: `VERBATIM_CONTRACT` at line 67, conditional injection at line 233; `check_v12.py` passes both render paths after restart.
 - **Same-metric ability-85**: v1.1-era 78/85 -> v1.2 79/85 (HOLD; +1 is noise).
 - **Full LLM-Test-100** (2026-12-06 21:38): 68/100 (ability 55/84 + code 8/11 + speed 5/5). Of the +12 nominal gain, 3 came from bench fixes and the rest from categories the contract cannot touch.
+- **Same-paper naked control** (2026-12-06 22:12, no contract): 61/100 (ability 51/84 + code 8/11 + speed 2/5). With-vs-without delta **+7**; speed 2/5 -> 5/5 is a direct format effect, but 17 items flipped to pass and 10 to fail (temp 1.0 noise), so +7 is not a clean signal.
 - **All 8 target items still FAIL**: R2T-04, R2T-09, R8T-03, R8T-06, R4T-05, R6T-04, TOL-012, HTOL-010.
 - Verdict: **no measurable effect**. The gain is sampling noise, not the clauses.
 

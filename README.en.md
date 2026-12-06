@@ -44,6 +44,20 @@ Total: **96/100** (ability 87 + code 9; baseline 93).
 
 Client-sent-contract control: 85/89 (server injection scores 86 — the position is right).
 
+### LLM-Test-100 (100 items) comparison
+
+| State | Score | Subsets |
+|---|---|---|
+| Naked (no contract) | **61/100** | ability 51/84, code 8/11, speed 2/5 |
+| v1.2 injected | **68/100** | ability 55/84, code 8/11, speed 5/5 |
+| Delta | **+7** | ability +4, speed +3, code 0 |
+
+Reading it honestly:
+- **speed 2/5 -> 5/5** is a direct format effect: without the contract the model wraps the JSON or adds preamble, so the needle three-field match fails; with the contract it returns raw JSON.
+- The 100-item +7 has **17 items flipped to pass and 10 flipped to fail** (temp 1.0 noise), so +7 is not a clean signal; the gains concentrate in JSON-output items.
+- The cleanest comparison remains **Ability 89: 66 -> 87 (+21)**, because 19 items there died purely on fences.
+- Conclusion: the contract buys **format compliance**, not reasoning; a mixed paper like the 100 loses part of the gap to noise.
+
 ## Known limits (next to the scores, not hidden)
 1. V2-Q036 is a real error (valid_count 10 vs 5): the model's topology-counting weakness, outside contract scope.
 2. EXT-036 under v1.1: discipline fixed but content off by one field (`pending []` vs `["B"]`): single case, not proven systematic.
