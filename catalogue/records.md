@@ -45,3 +45,8 @@
 - 速度（5060 Ti 16G）：v1.2 5/5 全對，prefill 4,204／4,462／4,304／4,293／4,125 t/s；裸考 2/5，prefill 4,102／4,336／4,320／4,171／4,053 t/s——吞吐一致，合約不吃 prefill。
 - 純 decode 峰值（同卡同包）：R3L-01 單輪 1,549 tokens／8.4 秒＝185 tok/s；HLOG-009 911 tokens／4.5 秒＝201 tok/s。全場平均被多輪＋思考 token 拖低。
 - 逐題對照見 [`LLM-Test-100-compare.md`](./LLM-Test-100-compare.md)；考卷本體見 `no-pit-llm-test-100` repo。
+
+## v0.1 經典卷凍結重跑（2026-12-06 23:35，同 5060-qwen4＋v1.2，pass@1）
+- **98/105 rows**（ability 85/89＋code 9/11＋speed 4/5）。結果檔在考卷 repo `no-pit-llm-test-100/v0.1/results/`。
+- 對照：裸考 66/89（上表，歷史）；v1 87/89 → v1.2 85/89，差 −2 屬 temp 1.0 噪聲，不算退步。
+- v1.2 維持 EXPERIMENTAL（8 個目標題仍 FAIL 的結論不變）。

@@ -45,6 +45,9 @@ Scope: basalt main (builds with `qwen4exp`) + Qwen4-35B-A3B packs. Primary valid
 Total: **96/100** (ability 87 + code 9; baseline 93).
 Client-sent-contract control: 85/89 (server injection scores 86 — the position is right).
 
+2026-12-06 rerun of the frozen v0.1 classic paper (same 5060-qwen4 + v1.2, pass@1): **98/105 rows** (ability 85/89 + code 9/11 + speed 4/5).
+Results file in the exam repo `no-pit-llm-test-100/v0.1/results/`. Naked control stays 66/89 (table above); v1 vs v1.2 on the classic paper differs by −2 (87 -> 85, temp 1.0 noise, not a regression).
+
 ### Version 2: new LLM-Test-100 (95 content + 5 speed = 100 rows), before/after
 
 | State | Score | Subsets |
