@@ -32,7 +32,20 @@ Scope: basalt main (builds with `qwen4exp`) + Qwen4-35B-A3B packs. Primary valid
 
 ## Measured results (checked 2026-12-06; 5060 Ti 16G; basalt main@89c9403; NVFP4 pack; ctx 524288)
 
-### Simple version: with vs without
+### Version 1: classic (Ability 89 + Code 11 + Speed 4), before/after
+
+| Suite | No injection (naked) | Injected | Notes |
+|---|---|---|---|
+| Ability strict 89 | 66/89 | **87/89** (v1.1) | 19 fence deaths recovered (v1); residuals V2-Q022 (noise), EXT-036 one-field content gap |
+| Code 11 (docker graded) | 9/11 | 9/11 (not rerun; grader already fence-tolerant) | EXT-047 1/6, EXT-048 8/9 fail |
+| Tools 11 (inside ability) | — | **10/11** | only EXT-036 fails |
+| Speed 32K/64K/128K/200K | — | **4/4 correct** | prefill 5652/5121/4558/4285 tok/s |
+| 512K needle | — | 487,120 tokens found first try, 142s | prefill ~3400 tok/s despite SSD-spilled experts |
+
+Total: **96/100** (ability 87 + code 9; baseline 93).
+Client-sent-contract control: 85/89 (server injection scores 86 — the position is right).
+
+### Version 2: new LLM-Test-100 (95 content + 5 speed = 100 rows), before/after
 
 | State | Score | Subsets |
 |---|---|---|
@@ -50,7 +63,7 @@ Reading it honestly:
 
 ### History
 
-- Older Ability-89 comparison (66 -> 87, +21; 19 items died on fences) lives in the v1/v1.1 release notes; the comparison above uses only this 100-item paper.
+- For v1.2's per-item effect, see the v1.2 column above and the per-item table; all 8 target items still fail, verdict no measurable effect (see the v1.2 release notes).
 
 ## Known limits (next to the scores, not hidden)
 1. V2-Q036 is a real error (valid_count 10 vs 5): the model's topology-counting weakness, outside contract scope.
