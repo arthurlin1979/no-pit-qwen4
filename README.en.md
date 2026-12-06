@@ -56,7 +56,7 @@ Results file in the exam repo `no-pit-llm-test-100/v0.1/results/`. Naked control
 | Delta | **+7** | ability +4, speed +3, code 0 |
 
 Paper: LLM-Test-100-v2hard (95 content + 5 speed), same paper and params (temp 1.0, top_p 0.95, seed 42).
-Per-item table (each item's naked/v1.2 pass-fail and failure cause): [`catalogue/LLM-Test-100-compare.md`](./catalogue/LLM-Test-100-compare.md).
+Per-item table (each item's naked/v1.2 pass-fail and failure cause): [`catalogue/LLM-Test-100-compare.en.md`](./catalogue/LLM-Test-100-compare.en.md).
 
 Reading it honestly:
 - **speed 2/5 -> 5/5** is a direct format effect: without the contract the model wraps the JSON or adds preamble, so the needle three-field match fails; with the contract it returns raw JSON.
