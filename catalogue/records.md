@@ -20,3 +20,19 @@
 ## 使用限制
 - 本頁是 2026-12-06 單次實測的轉錄；temp 1.0 下 1～2 題浮動屬正常。
 - 不要把「86 筆 pass」說成 86 個獨立能力點；多數是同類合約題。
+
+## v2hard-95 增補（2026-12-06 evening，LLM-Test-100-v2hard 首跑 61/95）
+- tool 失敗抓包（temp 1.0×2 種子）：R8T-03 `carts` vs `cart`（2/2，系統性單複數）、R2T-09 id `7` 代名、R2T-04／R8T-06（temp1）／R4T-05 跳檢查步驟。
+- bench 側同類大小寫修：R4T-05、R8T-03 mock 對齊題面（沿用 NQ4-007 前 16 處類別）。
+- 非合約問題：R2T-06 繞冗餘步驟（模型更優，harness 位置匹配過嚴）、HTOL-001 幻覺表、R4T-01 錯工具、視覺計數、code 抖動（探針本地全過）。
+- v1.2（DRAFT，未部署）：verbatim＋check-before-act；效果待部署重跑驗證。
+
+## v1.2 部署後 verdict（2026-12-06 night，95v12 全量，舊 95 卷＋v1.2）
+- ability 60/84、code 8/11（v1.1：49/84、7/11）。帳面 +12 當中 3 題是 bench 側修正（R9T-01/02、R9F-01），其餘翻轉集中在 v1.2 管不著的類別（LOG-003、HMATH-010、R2L-05、R6L-01、FMT-010、R2C-03），同時 verified-unique 的 R5L-01 與 R9I-01 翻成 FAIL。
+- 8 個目標條款題（R2T-04、R2T-09、R8T-03、R8T-06、R4T-05、R6T-04、TOL-012、HTOL-010）全數 STILL FAIL。
+- 結論：v1.2 對殘留 tool 錯誤無可測效果，漲分屬採樣噪聲；v1.2 維持 EXPERIMENTAL，不轉正。canonical 驗收改跑 ability-89（v1.1 基準 87），掉分即回滾 `.bak-pre-v12`。
+
+## canonical ability-89 回跑（2026-12-06 21:10，v1.2 線上，run-v2.mjs --suite ability）
+- 同 runner 同題庫對比：v1.1-era /tmp/benchv2.json ability 78/85 → v12 79/85（HOLD，+1 屬噪聲；翻紅 HDF-002/IMG-008/TOL-011，翻黑 HDF-017/LOG-002）。
+- 未達回滾線（無下跌），v1.2 續留 EXPERIMENTAL，不回滾。
+- 帳本差異待查：README/RELEASE 的 87/89 分母與現行 runner ability=85 對不上（差 4 題；疑似 114-era 後刪題或 speed 併計，13:47 的 benchv2.json 已是 85 分母）。在查清前不改寫歷史分數，只記此處。
