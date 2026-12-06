@@ -108,11 +108,80 @@ v1.2 **5/5 全對**，裸考 2/5；有／無合約吞吐一致（~4.1–4.4K t/s
 - [catalogue/](./catalogue/INDEX.md)：114 題逐條紀錄
 - [SOURCES.md](./SOURCES.md)：來源與證據邊界
 
-## 最小操作方式
-1. 把 `v1.1/apply_v11.py` 送上跑 basalt 的機器（需先上過 v1，或直接用 v1.1 版——v1.1 含 v1 全部內容）。
-2. `python3 apply_v11.py`（相對 basalt-main 目錄，見檔頭說明）。
-3. `systemctl --user restart basalt-8080.service`（純 Python，不用重編引擎）。
-4. 驗：裸打 V2-Q003（轉 JSON 保前導零）應該回純 JSON 無圍欄；再跑 mini-114 對分數。
+## 安裝方式（人跟 AI 照貼就會動）
+
+前提：basalt main（含 `serve/models/qwen4_encoding.py` 的版本；驗證於 main@89c9403）、Python 3、跑模型的機器能 ssh 上去。下面 `BOX` 指那台機器，`SVC` 是它的 basalt service 名（5060 是 `basalt-8080.service`）。
+
+**第 0 步：備份（一定做）**
+
+```bash
+ssh BOX "cp ~/basalt-main/serve/models/qwen4_encoding.py ~/basalt-main/serve/models/qwen4_encoding.py.bak-$(date +%Y%m%d)"
+```
+
+**第 1 步：傳檔（順序不能亂：v1 → v1.1 → v1.2）**
+
+| 本機檔案 | 送到 BOX 的位置 | 用途 |
+|---|---|---|
+| `v1/apply.py` | `/tmp/apply.py` | 灌 STRICT_CONTRACT（輸出合約） |
+| `v1/contract.txt` | `/tmp/npq4-contract.txt` | 合約原文（apply.py 會讀它，少了會報錯） |
+| `v1.1/apply_v11.py` | `/tmp/apply_v11.py` | 加 TOOL_CONTRACT（tool 紀律；**一定要先上過 v1**） |
+| `v1.2/apply_v12.py` | `/tmp/apply_v12.py` | 加 VERBATIM_CONTRACT（逐字＋先查；**一定要先上過 v1.1**） |
+| `v1.2/contract_v12.txt` | `/tmp/npq4-contract-v12.txt` | v1.2 條款原文 |
+| `v1/check.py`、`v1.1/check_v11.py`、`v1.2/check_v12.py` | `/tmp/` | 驗證用 |
+
+```bash
+scp v1/apply.py v1/check.py BOX:/tmp/
+scp v1/contract.txt BOX:/tmp/npq4-contract.txt
+scp v1.1/apply_v11.py v1.1/check_v11.py BOX:/tmp/
+scp v1.2/apply_v12.py v1.2/contract_v12.txt v1.2/check_v12.py BOX:/tmp/
+scp v1.2/contract_v12.txt BOX:/tmp/npq4-contract-v12.txt
+ssh BOX "ls -la /tmp/npq4-contract*.txt /tmp/apply*.py /tmp/check*.py"
+```
+
+注意：apply 腳本認的是 `/tmp/npq4-contract.txt` 和 `/tmp/npq4-contract-v12.txt` 兩個固定路徑，不是 `contract.txt` 原名——上面 `scp` 目的端直接寫新名，少了會 `FileNotFoundError`。
+
+**第 2 步：依序打補丁（看到 `patched OK` 才算成）**
+
+```bash
+ssh BOX "cd ~/basalt-main && python3 /tmp/apply.py"        # 預期：patched OK
+ssh BOX "cd ~/basalt-main && python3 /tmp/apply_v11.py"    # 預期：v1.1 patched OK
+ssh BOX "cd ~/basalt-main && python3 /tmp/apply_v12.py"    # 預期：v1.2 patched OK（只要 v1.1 就停在上一行）
+```
+
+如果出現 `AssertionError: ... anchor ...`：**立刻停，不要手改**——表示 basalt 版本對不上，先對版本（見 TROUBLESHOOTING）。
+
+**第 3 步：驗證（不重啟也先驗，少跑一趟）**
+
+```bash
+ssh BOX "cd ~/basalt-main && PYTHONPATH=. python3 /tmp/check_v12.py"
+```
+
+`PYTHONPATH=.` 不能省（直接跑會 `ModuleNotFoundError: No module named 'serve'`）。
+全部應該是 True，只有第一行 `no-tools has verbatim rule` 是 False（條件追加是對的）。
+
+**第 4 步：重啟＋煙霧測試**
+
+```bash
+ssh BOX "systemctl --user restart SVC && sleep 25 && systemctl --user is-active SVC"  # 預期：active
+curl -s http://BOX:8080/v1/chat/completions \
+  -H 'Content-Type: application/json' -H "Authorization: Bearer $KEY" \
+  -d '{"model":"5060-qwen4","messages":[{"role":"user","content":"Reply with only JSON {\"a\": 1}."}],"max_tokens":64,"temperature":0}' \
+  | python3 -c "import json,sys; print(repr(json.load(sys.stdin)['choices'][0]['message']['content']))"
+# 預期：'{"a": 1}'（純 JSON，無圍欄；有圍欄＝補丁沒生效）
+```
+
+**失敗回滾（一行）：**
+
+```bash
+ssh BOX "cp ~/basalt-main/serve/models/qwen4_encoding.py.bak-YYYYMMDD ~/basalt-main/serve/models/qwen4_encoding.py && systemctl --user restart SVC"
+```
+
+**給 AI 的摘要（機器讀這段就夠）：**
+- 目標檔：`<basalt-main>/serve/models/qwen4_encoding.py`（Qwen4ChatEncoder；Jinja 無效，不要動模板）。
+- 順序：v1 → v1.1 → v1.2；每步 anchor `assert count==1`，失敗即停。
+- 外部輸入檔（BOX 上固定路徑）：`/tmp/npq4-contract.txt`（v1 原文）、`/tmp/npq4-contract-v12.txt`（v1.2 條文）。
+- 驗收字串：`check_v12.py` 全 True（除 `no-tools has verbatim rule == False`）；煙霧測試回 `'{"a": 1}'`。
+- 重啟才生效；basalt 升級後重貼（anchor 錯位就停）。
 
 ## 授權
 MIT。第三方邊界見 [NOTICE](./NOTICE) 與 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。

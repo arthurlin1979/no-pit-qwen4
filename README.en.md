@@ -108,11 +108,80 @@ Estimated from single-turn long-output rows in both archived result files (compl
 - [catalogue/](./catalogue/INDEX.md): per-question records of the 114
 - [SOURCES.md](./SOURCES.md): sources and evidence boundaries
 
-## Minimal operation
-1. Copy `v1.1/apply_v11.py` to the basalt box (v1.1 includes all of v1).
-2. `python3 apply_v11.py` (relative to basalt-main; see header).
-3. `systemctl --user restart basalt-8080.service` (pure Python; no engine rebuild).
-4. Verify: naked V2-Q003 (JSON with leading-zero preservation) should return pure JSON with no fences; then rerun mini-114 for the score.
+## Installation (copy-paste ready, for humans and AI)
+
+Prerequisites: basalt main containing `serve/models/qwen4_encoding.py` (verified on main@89c9403), Python 3, and ssh access to the box. Below, `BOX` is that machine; `SVC` is its basalt service name (`basalt-8080.service` on the 5060).
+
+**Step 0: back up (always do this)**
+
+```bash
+ssh BOX "cp ~/basalt-main/serve/models/qwen4_encoding.py ~/basalt-main/serve/models/qwen4_encoding.py.bak-$(date +%Y%m%d)"
+```
+
+**Step 1: copy files over (order matters: v1 -> v1.1 -> v1.2)**
+
+| Local file | Destination on BOX | Purpose |
+|---|---|---|
+| `v1/apply.py` | `/tmp/apply.py` | inject STRICT_CONTRACT (output contract) |
+| `v1/contract.txt` | `/tmp/npq4-contract.txt` | the contract text (apply.py reads it; missing file = error) |
+| `v1.1/apply_v11.py` | `/tmp/apply_v11.py` | add TOOL_CONTRACT (tool discipline; **v1 must be applied first**) |
+| `v1.2/apply_v12.py` | `/tmp/apply_v12.py` | add VERBATIM_CONTRACT (verbatim + check-first; **v1.1 must be applied first**) |
+| `v1.2/contract_v12.txt` | `/tmp/npq4-contract-v12.txt` | v1.2 clause text |
+| `v1/check.py`, `v1.1/check_v11.py`, `v1.2/check_v12.py` | `/tmp/` | verification |
+
+```bash
+scp v1/apply.py v1/check.py BOX:/tmp/
+scp v1/contract.txt BOX:/tmp/npq4-contract.txt
+scp v1.1/apply_v11.py v1.1/check_v11.py BOX:/tmp/
+scp v1.2/apply_v12.py v1.2/contract_v12.txt v1.2/check_v12.py BOX:/tmp/
+scp v1.2/contract_v12.txt BOX:/tmp/npq4-contract-v12.txt
+ssh BOX "ls -la /tmp/npq4-contract*.txt /tmp/apply*.py /tmp/check*.py"
+```
+
+Note: the appliers read the fixed paths `/tmp/npq4-contract.txt` and `/tmp/npq4-contract-v12.txt`, not the `contract.txt` original names — the `scp` destinations above do the rename. Missing files give `FileNotFoundError`.
+
+**Step 2: apply in order (`patched OK` means done)**
+
+```bash
+ssh BOX "cd ~/basalt-main && python3 /tmp/apply.py"        # expect: patched OK
+ssh BOX "cd ~/basalt-main && python3 /tmp/apply_v11.py"    # expect: v1.1 patched OK
+ssh BOX "cd ~/basalt-main && python3 /tmp/apply_v12.py"    # expect: v1.2 patched OK (stop at the previous line for v1.1 only)
+```
+
+If you see `AssertionError: ... anchor ...`: **stop immediately, do not hand-edit** — the basalt version does not match. Align versions first (see TROUBLESHOOTING).
+
+**Step 3: verify (before restarting, saves a round trip)**
+
+```bash
+ssh BOX "cd ~/basalt-main && PYTHONPATH=. python3 /tmp/check_v12.py"
+```
+
+`PYTHONPATH=.` is required (without it: `ModuleNotFoundError: No module named 'serve'`).
+Everything should print True except the first line `no-tools has verbatim rule`, which must be False (the conditional append is correct).
+
+**Step 4: restart + smoke test**
+
+```bash
+ssh BOX "systemctl --user restart SVC && sleep 25 && systemctl --user is-active SVC"  # expect: active
+curl -s http://BOX:8080/v1/chat/completions \
+  -H 'Content-Type: application/json' -H "Authorization: Bearer $KEY" \
+  -d '{"model":"5060-qwen4","messages":[{"role":"user","content":"Reply with only JSON {\"a\": 1}."}],"max_tokens":64,"temperature":0}' \
+  | python3 -c "import json,sys; print(repr(json.load(sys.stdin)['choices'][0]['message']['content']))"
+# expect: '{"a": 1}' (raw JSON, no fences; fences = patch not active)
+```
+
+**Rollback (one line):**
+
+```bash
+ssh BOX "cp ~/basalt-main/serve/models/qwen4_encoding.py.bak-YYYYMMDD ~/basalt-main/serve/models/qwen4_encoding.py && systemctl --user restart SVC"
+```
+
+**Summary for AI (this block is enough for a machine reader):**
+- Target file: `<basalt-main>/serve/models/qwen4_encoding.py` (Qwen4ChatEncoder; Jinja is ignored, do not touch templates).
+- Order: v1 -> v1.1 -> v1.2; each step asserts its anchor `count==1`, stop on failure.
+- External inputs (fixed paths on BOX): `/tmp/npq4-contract.txt` (v1 text), `/tmp/npq4-contract-v12.txt` (v1.2 clauses).
+- Acceptance strings: `check_v12.py` all True except `no-tools has verbatim rule == False`; smoke test returns `'{"a": 1}'`.
+- Restart required for effect; re-apply after basalt upgrades (stop on anchor mismatch).
 
 ## License
 MIT. Third-party boundaries in [NOTICE](./NOTICE) and [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).

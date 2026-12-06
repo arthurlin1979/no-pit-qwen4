@@ -11,3 +11,6 @@
 - **中文變簡體** → 合約裡的繁中規則被 client system 蓋掉或刪掉。server 注入在最前，client 後送的 system 照樣有效——兩邊都要留。
 - **升級 basalt 後全掉回去** → 正常，補丁要重貼（設計如此）。先貼再驗分數。
   → NQ4-005
+- **`apply*.py` 報 `AssertionError: ... anchor ...`** → basalt 版本對不上，不要手改。先 `git log --oneline -1` 對版本，或等新版補丁。
+- **`check*.py` 報 `ModuleNotFoundError: No module named 'serve'`** → 忘加 `PYTHONPATH=.`（要在 basalt-main 目錄下跑）。
+- **`FileNotFoundError: npq4-contract*.txt`** → contract 原文沒送到 `/tmp` 下的固定路徑；apply 腳本不認 `contract.txt` 原名。
