@@ -61,6 +61,18 @@ Reading it honestly:
 - The +7 has **17 items flipped to pass and 10 flipped to fail** (temp 1.0 noise), so +7 is not a clean signal; the gains concentrate in JSON-output items.
 - Conclusion: the contract buys **format compliance**, not reasoning.
 
+### 5060 Ti 16G speeds this round (LLM-Test-100, 5 lengths)
+
+| Length | v1.2 prefill | v1.2 | Naked prefill | Naked |
+|---|---|---|---|---|
+| 32K | 4,204 tok/s | pass | 4,102 tok/s | fail (format) |
+| 64K | 4,462 tok/s | pass | 4,336 tok/s | pass |
+| 128K | 4,304 tok/s | pass | 4,320 tok/s | fail (format) |
+| 160K | 4,293 tok/s | pass | 4,171 tok/s | fail (format) |
+| 192K | 4,125 tok/s | pass | 4,053 tok/s | pass |
+
+v1.2 **5/5 pass**, naked 2/5; throughput is the same with and without the contract (~4.1-4.4K tok/s) — the contract costs no prefill. Details: [`catalogue/speed.md`](./catalogue/speed.md).
+
 ### History
 
 - For v1.2's per-item effect, see the v1.2 column above and the per-item table; all 8 target items still fail, verdict no measurable effect (see the v1.2 release notes).
