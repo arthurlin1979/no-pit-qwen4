@@ -36,3 +36,12 @@
 - 同 runner 同題庫對比：v1.1-era /tmp/benchv2.json ability 78/85 → v12 79/85（HOLD，+1 屬噪聲；翻紅 HDF-002/IMG-008/TOL-011，翻黑 HDF-017/LOG-002）。
 - 未達回滾線（無下跌），v1.2 續留 EXPERIMENTAL，不回滾。
 - 帳本差異待查：README/RELEASE 的 87/89 分母與現行 runner ability=85 對不上（差 4 題；疑似 114-era 後刪題或 speed 併計，13:47 的 benchv2.json 已是 85 分母）。在查清前不改寫歷史分數，只記此處。
+
+## LLM-Test-100 定版三場（2026-12-06 night，95 內容＋5 速度＝100 rows，同卷同參數 temp 1.0 seed 42）
+
+- **現行卷＋v1.2（21:38）**：**68/100**（ability 55/84＋code 8/11＋speed 5/5）。總耗時 265.9 秒；completion 11,189 tokens；平均 42.08 tok/s（混多輪來回，非純 decode）。
+- **現行卷裸考（22:12，無合約）**：**61/100**（ability 51/84＋code 8/11＋speed 2/5）。差 +7（ability +4、speed +3）；17 翻紅／10 翻黑，+7 屬噪聲級；speed 2/5→5/5 是格式直接效果。
+- **v0.1 經典卷（ability 89＋code 11＋speed 5；跑分進行中）**：結果進 `no-pit-llm-test-100/v0.1/results/`。
+- 速度（5060 Ti 16G）：v1.2 5/5 全對，prefill 4,204／4,462／4,304／4,293／4,125 t/s；裸考 2/5，prefill 4,102／4,336／4,320／4,171／4,053 t/s——吞吐一致，合約不吃 prefill。
+- 純 decode 峰值（同卡同包）：R3L-01 單輪 1,549 tokens／8.4 秒＝185 tok/s；HLOG-009 911 tokens／4.5 秒＝201 tok/s。全場平均被多輪＋思考 token 拖低。
+- 逐題對照見 [`LLM-Test-100-compare.md`](./LLM-Test-100-compare.md)；考卷本體見 `no-pit-llm-test-100` repo。
