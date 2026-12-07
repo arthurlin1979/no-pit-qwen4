@@ -66,7 +66,7 @@ Reading it honestly:
 
 ### v3: official Compact 8-group matrix (2026-12-07, Strata, ctx 524288)
 
-Same official `Compact.strata` + PLE-Q8; only the Loop switch and the v1.3 template differ. All 6 vision items fail in all 4 groups (engine gap, marked invalid, excluded from comparison).
+Same official `Compact.strata` + PLE-Q8; only the Loop switch and the v1.3 template differ. All 6 vision items fail in all 4 groups (engine gap, marked invalid, excluded from comparison). Full red/black lists: [v1.3 official details](./v1.3/RESULTS-official.en.md).
 
 | Group | Strict 100 | Basic 105 |
 |---|---|---|
@@ -75,8 +75,9 @@ Same official `Compact.strata` + PLE-Q8; only the Loop switch and the v1.3 templ
 | v1.3 | **62 (+14)** | **89 (+17)** |
 | v1.3 + Loop | 62 (no change) | 89 (no change) |
 
-- v1.3: ability +14/+15, speed 3/5 -> 5/5 on both; code strict 4 -> 2 (noise level, pending pass@3).
-- Loop: 0 red / 0 black flips in all 4 comparisons; stays off (same conclusion as the uncensored build).
+Cross-weight reference (different weights, never mixed): basalt v1.2 official strict 68 / basic 98; Strata v1.3 uncensored strict 79 / basic 95.
+
+In one line: **the template works** (official +14/+17, uncensored +22/+33); **Loop does nothing** (zero benefit in 12 comparisons, off); **official vision is unusable** (engine gap, use the GGUF route for images).
 
 ### 5060 Ti 16G speeds this round (LLM-Test-100, 5 lengths)
 
