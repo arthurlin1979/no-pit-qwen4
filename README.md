@@ -103,6 +103,8 @@ v1.2 **5/5 全對**，裸考 2/5；有／無合約吞吐一致（~4.1–4.4K t/s
 - [v1 版自述](./v1/RELEASE.md)：為什麼是 encoder 補丁不是 Jinja
 - [v1.1 版自述](./v1.1/RELEASE.md)：tool 紀律
 - [v1.2 版自述](./v1.2/RELEASE.md)：verbatim＋check-before-act（正式版；已驗證／前瞻分開標示）
+- [v1.3 版自述](./v1.3/RELEASE.md)：同一份合約支援 basalt＋strata（strata 走 Jinja 模板）
+- [v1.3 實測](./v1.3/RESULTS.md)：破解版在 Strata 上 62→95、57→79，Loop 無效（附速度表）
 - [100 題逐題對照](./catalogue/LLM-Test-100-compare.md)：裸考 vs v1.2，每題過掛與失敗原因
 - [BLOCKS.md](./BLOCKS.md)：改了什麼（只列本專案修改）
 - [PITFALLS.md](./PITFALLS.md)：坑速查

@@ -103,6 +103,8 @@ Estimated from single-turn long-output rows in both archived result files (compl
 - [v1 release notes](./v1/RELEASE.md): why an encoder patch instead of Jinja
 - [v1.1 release notes](./v1.1/RELEASE.md): tool discipline
 - [v1.2 release notes](./v1.2/RELEASE.md): verbatim + check-before-act (official; validated vs forward-looking split)
+- [v1.3 release notes](./v1.3/RELEASE.md): one contract for basalt + strata (strata uses the Jinja template)
+- [v1.3 measurements](./v1.3/RESULTS.en.md): uncensored build on Strata, 62->95 and 57->79, Loop useless (with speed tables)
 - [100-item per-question comparison](./catalogue/LLM-Test-100-compare.md): naked vs v1.2, each item's pass/fail and failure cause
 - [BLOCKS.md](./BLOCKS.md): what was changed (project changes only)
 - [PITFALLS.md](./PITFALLS.md): pitfall lookup
