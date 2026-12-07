@@ -4,7 +4,7 @@
 
 ![鎮站之鳥](assets/pet.jpg)
 
-> 🆕 v1.1: tool discipline added (one tool call per turn); v1.2: verbatim + check-before-act. v1 + v1.1 + v1.2 = current default (v1.2 official since 2026-12-06; behavioral gains are forward-looking, see the validated vs forward-looking split in the v1.2 release notes).
+> 🆕 v1.3: one contract for two backends (basalt + strata; strata injects through the Jinja template). v1.1: tool discipline; v1.2: verbatim + check-before-act. v1 + v1.1 + v1.2 = current default (v1.2 official since 2026-12-06; behavioral gains are forward-looking, see the validated vs forward-looking split in the v1.2 release notes).
 > v1 (2026-12-06): qwen4 does not read Jinja — it renders through an encoder. The contract is injected server-side instead. Naked-run score 66/89 → 86/89.
 
 This project fixes the output discipline of Qwen4-35B-A3B on basalt. Qwen4 is the 4th generation of Qwen open models (hybrid DeltaNet + sparse attention, native 1M context, thinks by default). The model is smart, but its output is unruly: fences around what should be raw JSON, two tool calls where one was asked. Frankly, the same disease as qwen3.8 in the v8.1 notes — the model isn't dumb, the output protocol was never aligned.
@@ -28,6 +28,7 @@ Scope: basalt main (builds with `qwen4exp`) + Qwen4-35B-A3B packs. Primary valid
 | v1 | Output-contract injection (v8 text verbatim), server-side, every request | `v1/` |
 | v1.1 | v1 + tool discipline (one tool call per turn; appended only when tools present) | `v1.1/` |
 | v1.2 | v1.1 + verbatim / check-before-act (**official**; behavioral gains are forward-looking, see the v1.2 release notes) | `v1.2/` |
+| v1.3 | one contract, two backends: basalt (v1-v1.2 as before) + **strata (Jinja template injection)** | `v1.3/` |
 
 ## Measured results (checked 2026-12-06; 5060 Ti 16G; basalt main@89c9403; NVFP4 pack; ctx 524288)
 

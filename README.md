@@ -4,7 +4,7 @@
 
 ![鎮站之鳥](assets/pet.jpg)
 
-> 🆕 v1.1：tool 紀律補上（單輪只許一個 tool call）；v1.2：verbatim＋check-before-act。v1＋v1.1＋v1.2＝現行預設（2026-12-07 起 v1.2 為正式版；其中行為改善屬前瞻，見 v1.2 RELEASE 的已驗證／前瞻區分）。
+> 🆕 v1.3：同一份合約支援 basalt 與 strata 兩個後端（strata 走 Jinja 模板注入）。v1.1：tool 紀律；v1.2：verbatim＋check-before-act。v1＋v1.1＋v1.2＝現行預設（2026-12-07 起 v1.2 為正式版；其中行為改善屬前瞻，見 v1.2 RELEASE 的已驗證／前瞻區分）。
 > v1（2026-12-06）：qwen4 不讀 Jinja，走 encoder——合約改由 server 側注入，裸考 66→86／89。
 
 本專案用於改善 Qwen4-35B-A3B 在 basalt 上的輸出紀律。Qwen4 是 Qwen 開源模型的第四代（ hybrid DeltaNet＋稀疏注意力、原生 1M context、預設會 thinking），模型很聰明，但**輸出很不受控**：該吐純 JSON 的地方包圍欄、該一次叫一個工具的地方一次叫兩個。說白了，跟 v8.1 自述裡的 qwen3.8 同一個毛病——笨的不是模型，是沒對齊輸出協議。
@@ -28,6 +28,7 @@
 | v1 | 輸出合約注入（v8 原文：繁中＋no-fence＋JSON contract），server 側每次請求固定帶 | `v1/` |
 | v1.1 | v1＋tool 紀律（單輪一個 tool call；有 tools 才追加） | `v1.1/` |
 | v1.2 | v1.1＋verbatim／check-before-act（**正式版**；行為改善屬前瞻，見 v1.2 RELEASE） | `v1.2/` |
+| v1.3 | 同一份合約支援兩個後端：basalt（沿用 v1～v1.2）＋**strata（Jinja 模板注入）** | `v1.3/` |
 
 ## 實測成績（核對日期：2026-12-06，5060 Ti 16G，basalt main@89c9403，NVFP4 pack，ctx 524288）
 
