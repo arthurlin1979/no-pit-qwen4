@@ -63,7 +63,9 @@ python3 check_v13_strata.py MODEL/strata/tokenizer-npq4/chat_template.jinja
 ## 實測
 
 - 模板渲染驗證：6/6 PASS（`check_v13_strata.py`）
-- 分數：待補（本版上線後跑同一份 100 題，與 57/100 對照）
+- 分數（2026-12-07 實測，uncensored IQ4_XS，Loop 關）：**79/100**（ability 66/84＋code 8/11＋speed 5/5），對照無合約 **57/100**（45/84＋8/11＋4/5）→ **+22**。
+- **turn-limit 從 22 降到 1**（唯一殘留 R4T-03）。24 題翻紅、2 題翻黑（HDF-002、R2T-10）。
+- 速度：prefill 2,859–3,196 t/s、decode 平均 114.4 tok/s，與無合約（3.0–3.2K／126）幾乎無差。
 
 ## 已知限制
 

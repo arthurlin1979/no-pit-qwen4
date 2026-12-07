@@ -63,7 +63,9 @@ python3 check_v13_strata.py MODEL/strata/tokenizer-npq4/chat_template.jinja
 ## Measurements
 
 - Template render check: 6/6 PASS.
-- Score: pending (run the same 100-item paper after deployment, compare with 57/100).
+- Score (measured 2026-12-07, uncensored IQ4_XS, Loop off): **79/100** (ability 66/84 + code 8/11 + speed 5/5) vs **57/100** without the contract (45/84 + 8/11 + 4/5) -> **+22**.
+- **turn-limit fell from 22 to 1** (only R4T-03 left). 24 items fixed, 2 broke (HDF-002, R2T-10).
+- Speed: prefill 2,859-3,196 tok/s, decode avg 114.4 tok/s — essentially unchanged vs no-contract (3.0-3.2K / 126).
 
 ## Known limits
 
