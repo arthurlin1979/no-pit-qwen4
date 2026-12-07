@@ -30,7 +30,7 @@
 | v1.2 | v1.1＋verbatim／check-before-act（**正式版**；行為改善屬前瞻，見 v1.2 RELEASE） | `v1.2/` |
 | v1.3 | 同一份合約支援兩個後端：basalt（沿用 v1～v1.2）＋**strata（Jinja 模板注入）** | `v1.3/` |
 
-## 實測成績（核對日期：2026-12-06，5060 Ti 16G，basalt main@89c9403，NVFP4 pack，ctx 524288）
+## 實測成績（basalt 區＝官方 stock 包；核對日期：2026-12-06，5060 Ti 16G，basalt main@89c9403，NVFP4 pack，ctx 524288）
 
 ### 版本一：經典版（Ability 89＋Code 11＋Speed 4）前後比對
 
@@ -96,7 +96,7 @@ v1.2 **5/5 全對**，裸考 2/5；有／無合約吞吐一致（~4.1–4.4K t/s
 ## 已知限制（跟成績放一起，不藏）
 1. V2-Q036 計數真錯（valid_count 答 10，正解 5）：模型本身的拓撲計數弱，不在合約能力範圍。
 2. EXT-036 在 v1.1 下紀律修好但內容仍差一格（`pending []` vs `["B"]`）：個案級，未證實系統性。
-3. uncensored 版（OpenUncensored）尚未轉 pack 验证：本成績全部是官方 stock 包，脫獄是否掉分未測。
+3. 權重標示（不混算）：本節 basalt 成績一律是**官方 stock 包**；**破解版**（Jimesarrice uncensored，Strata 上）成績見 [v1.3 實測](./v1.3/RESULTS.md)（基礎 62→95、嚴格 57→79）。同一份合約、不同權重，分開標。
 4. 16G 卡 3481 experts 在 SSD：prefill 實測不拖腿，但這是 5060 的配置結論，32G 卡另計。
 
 ## 先從這裡讀

@@ -30,7 +30,7 @@ Scope: basalt main (builds with `qwen4exp`) + Qwen4-35B-A3B packs. Primary valid
 | v1.2 | v1.1 + verbatim / check-before-act (**official**; behavioral gains are forward-looking, see the v1.2 release notes) | `v1.2/` |
 | v1.3 | one contract, two backends: basalt (v1-v1.2 as before) + **strata (Jinja template injection)** | `v1.3/` |
 
-## Measured results (checked 2026-12-06; 5060 Ti 16G; basalt main@89c9403; NVFP4 pack; ctx 524288)
+## Measured results (basalt section = official stock pack; checked 2026-12-06; 5060 Ti 16G; basalt main@89c9403; NVFP4 pack; ctx 524288)
 
 ### Version 1: classic (Ability 89 + Code 11 + Speed 4), before/after
 
@@ -96,7 +96,7 @@ Estimated from single-turn long-output rows in both archived result files (compl
 ## Known limits (next to the scores, not hidden)
 1. V2-Q036 is a real error (valid_count 10 vs 5): the model's topology-counting weakness, outside contract scope.
 2. EXT-036 under v1.1: discipline fixed but content off by one field (`pending []` vs `["B"]`): single case, not proven systematic.
-3. Uncensored build (OpenUncensored) not yet converted: all scores are the official stock pack; whether the uncensored build loses points is untested.
+3. Weight labels (never mixed): basalt scores in this section are always the **official stock pack**; **uncensored** scores (Jimesarrice uncensored, on Strata) are in [v1.3 measurements](./v1.3/RESULTS.en.md) (basic 62->95, strict 57->79). Same contract, different weights, reported separately.
 4. 3481 experts on SSD on the 16G card: prefill measured fine, but that conclusion belongs to the 5060 config; 32G cards differ.
 
 ## Read first
