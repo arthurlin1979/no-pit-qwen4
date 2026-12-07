@@ -55,3 +55,11 @@
 - v1.2 為正式版（v1＋v1.1＋v1.2 即現行預設）；已驗證／前瞻分開標示。
 - 已驗證：部署安全、格式無退化、canonical 78/85→79/85 無下跌。
 - 前瞻：8 目標題行為改善（pass@1 全 FAIL）；待 pass@3 或未來模型驗證，證偽則降回實驗或移除。
+
+## Strata uncensored 對照（2026-12-07，同一顆 Qwen4 uncensored，5060 Ti 16G）
+- v0.1 經典卷：Strata 62/105（ability 52/89＋code 6/11＋speed 4/5）vs basalt v1.2 98/105。
+- LLM-Test-100：Strata 57/100（45/84＋8/11＋4/5）vs basalt 裸考 61、basalt v1.2 68。
+- **43 個 FAIL 中 22 個是 turn-limit（一輪多個 tool call）**，實測 HTOL-014 一次吐 lookup_user＋get_stock。這正是 v1.1 TOOL_CONTRACT 修掉的病；Strata 無等價紀律層。
+- 速度：Strata prefill ~3.0K vs basalt ~4.3K（約 70%）。
+- 結論：合約的價值被反向證明——沒有紀律層，同一顆模型在協議上白掉 ~11 分。
+- 報告：`2026-12-07-strata-uncensored-5060.md`。
