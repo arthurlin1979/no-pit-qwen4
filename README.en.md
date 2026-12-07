@@ -64,6 +64,20 @@ Reading it honestly:
 - The +7 has **17 items flipped to pass and 10 flipped to fail** (temp 1.0 noise), so +7 is not a clean signal; the gains concentrate in JSON-output items.
 - Conclusion: the contract buys **format compliance**, not reasoning.
 
+### v3: official Compact 8-group matrix (2026-12-07, Strata, ctx 524288)
+
+Same official `Compact.strata` + PLE-Q8; only the Loop switch and the v1.3 template differ. All 6 vision items fail in all 4 groups (engine gap, marked invalid, excluded from comparison).
+
+| Group | Strict 100 | Basic 105 |
+|---|---|---|
+| Raw | 48 (41/4/3) | 72 (65/4/3) |
+| Loop on | 48 (no change) | 72 (no change) |
+| v1.3 | **62 (+14)** | **89 (+17)** |
+| v1.3 + Loop | 62 (no change) | 89 (no change) |
+
+- v1.3: ability +14/+15, speed 3/5 -> 5/5 on both; code strict 4 -> 2 (noise level, pending pass@3).
+- Loop: 0 red / 0 black flips in all 4 comparisons; stays off (same conclusion as the uncensored build).
+
 ### 5060 Ti 16G speeds this round (LLM-Test-100, 5 lengths)
 
 | Length | v1.2 prefill | v1.2 | Naked prefill | Naked |
