@@ -113,6 +113,16 @@ v1.2 **5/5 全對**，裸考 2/5；有／無合約吞吐一致（~4.1–4.4K t/s
 
 ## 安裝方式（人跟 AI 照貼就會動）
 
+**先選後端**：basalt 走 encoder 補丁；Strata 走 Jinja 模板。兩者互不相通，選你實際在跑的那個。
+
+- **basalt**：看 1A。
+- **Strata**：看 1B。
+- 兩個都跑？兩邊各做一次，互不影響。
+
+---
+
+### 1A. basalt（encoder 補丁）
+
 前提：basalt main（含 `serve/models/qwen4_encoding.py` 的版本；驗證於 main@89c9403）、Python 3、跑模型的機器能 ssh 上去。下面 `BOX` 指那台機器，`SVC` 是它的 basalt service 名（5060 是 `basalt-8080.service`）。
 
 **第 0 步：備份（一定做）**
@@ -185,6 +195,119 @@ ssh BOX "cp ~/basalt-main/serve/models/qwen4_encoding.py.bak-YYYYMMDD ~/basalt-m
 - 外部輸入檔（BOX 上固定路徑）：`/tmp/npq4-contract.txt`（v1 原文）、`/tmp/npq4-contract-v12.txt`（v1.2 條文）。
 - 驗收字串：`check_v12.py` 全 True（除 `no-tools has verbatim rule == False`）；煙霧測試回 `'{"a": 1}'`。
 - 重啟才生效；basalt 升級後重貼（anchor 錯位就停）。
+
+---
+
+### 1B. Strata（Jinja 模板補丁）
+
+前提：Strata 0.2.26 以上、跑 Qwen4 的機器能 ssh、該機器上有 `python3`＋`jinja2`（Strata 自帶的 Python 就有）。
+
+**為什麼是改模板**：Strata 用模型自己的 `chat_template.jinja` 渲染（`serve/qwen4_dialect.py`），不吃 encoder，所以 basalt 的補丁在 Strata 上無效。
+
+**第 0 步：找模板路徑**
+
+模板在模型的 tokenizer 目錄，例如：
+
+```bash
+# 官方包（.strata）：看 run config 的 "tokenizer" 值
+# 自訂 pack：<MODEL>/strata/tokenizer/chat_template.jinja
+ssh BOX "ls -l <TOKENIZER_DIR>/chat_template.jinja"
+```
+
+**第 1 步：複製一份，不要動原檔**
+
+```bash
+ssh BOX "cp -r <TOKENIZER_DIR> <TOKENIZER_DIR>-npq4"
+```
+
+**第 2 步：傳補丁檔**
+
+| 本機檔案 | 送到 BOX 的位置 | 用途 |
+|---|---|---|
+| `v1.3/strata/apply_v13_strata.py` | `/tmp/` | 打模板補丁 |
+| `v1.3/strata/check_v13_strata.py` | `/tmp/` | 渲染驗證（6 項） |
+| `v1.3/strata/contract_v13.txt` | `/tmp/` | 輸出合約原文 |
+| `v1.3/strata/tool_v13.txt` | `/tmp/` | tool 紀律原文 |
+
+```bash
+scp v1.3/strata/apply_v13_strata.py v1.3/strata/check_v13_strata.py \
+    v1.3/strata/contract_v13.txt v1.3/strata/tool_v13.txt BOX:/tmp/
+```
+
+**第 3 步：打補丁**
+
+```bash
+ssh BOX "python3 /tmp/apply_v13_strata.py --template <TOKENIZER_DIR>-npq4/chat_template.jinja --in-place"
+# 預期：patched -> .../chat_template.jinja
+```
+
+- 預設不加 `--in-place` 會輸出 `*.npq4.jinja`，不覆蓋原檔（想先看結果就用這個）。
+- 腳本會檢查 anchor 是否唯一，不唯一就拒絕（exit 2），不會硬改。
+
+**第 4 步：驗證（6 項全 PASS 才算成）**
+
+```bash
+ssh BOX "python3 /tmp/check_v13_strata.py <TOKENIZER_DIR>-npq4/chat_template.jinja"
+```
+
+預期：
+```
+PASS  system header still first
+PASS  contract in no-tools prompt
+PASS  tool clause absent without tools
+PASS  tool clause present with tools
+PASS  contract still in tools prompt
+PASS  effort line preserved
+```
+
+（若用 Strata 自帶 Python：`/path/to/control/python/bin/python3`，因為系統 Python 可能沒 jinja2。）
+
+**第 5 步：把 run config 指向新 tokenizer，重啟**
+
+```bash
+# run config 內的 "tokenizer" 改成 <TOKENIZER_DIR>-npq4
+ssh BOX "python3 - <<'PY'
+import json
+p='<RUN_CONFIG>.json'
+c=json.load(open(p)); c['tokenizer']='<TOKENIZER_DIR>-npq4'
+json.dump(c,open(p,'w'),indent=2); print(c['tokenizer'])
+PY"
+# 重啟 Strata 服務（依你的啟動方式：systemd / nohup 腳本 / launcher）
+```
+
+**第 6 步：煙霧測試**
+
+```bash
+curl -s http://BOX:8090/v1/chat/completions -H 'Content-Type: application/json' \
+  -d '{"model":"<MODEL_ID>","messages":[{"role":"user","content":"Reply with only JSON {\"a\": 1}."}],"max_tokens":64,"temperature":0}' \
+  | python3 -c "import json,sys; print(repr(json.load(sys.stdin)['choices'][0]['message']['content']))"
+# 預期：'{"a": 1}'
+```
+
+**失敗回滾：**
+
+```bash
+# run config 的 tokenizer 改回原目錄，重啟即可（原模板從未修改）
+```
+
+**給 AI 的摘要（機器讀這段就夠）：**
+- 目標檔：`<TOKENIZER_DIR>/chat_template.jinja`（複製成 `-npq4` 再改，原檔不動）。
+- 注入點：`{{- '<|im_start|>system\n' + 'Reasoning effort is set to ' + effort + '.' -}}` 這一行的尾端，接上 `NPQ4_CONTRACT`，並在 `tools` 存在時再接 `NPQ4_TOOL_CONTRACT`。
+- 順序：複製 → apply → check（6 項）→ 改 run config 的 `tokenizer` → 重啟 → 煙霧。
+- 驗收：`check_v13_strata.py` 6 項全 PASS；煙霧回 `'{"a": 1}'`。
+- 不要改 Python、不要重編引擎；模板被 pack 更新覆蓋就重打。
+
+---
+
+### 兩個後端怎麼選
+
+| 你的引擎 | 用哪個 | 生效方式 |
+|---|---|---|
+| basalt（`qwen4_encoding.py`） | 1A（v1 → v1.1 → v1.2） | 重啟 basalt |
+| Strata（`chat_template.jinja`） | 1B（v1.3） | 重啟 Strata |
+| 兩個都跑 | 兩邊各做一次 | 各自重啟 |
+
+同一份合約文字，兩個注入點。效果實測見 [v1.3 實測](./v1.3/RESULTS.md)：破解版在 Strata 上 62→95（基礎）、57→79（困難）。
 
 ## 授權
 MIT。第三方邊界見 [NOTICE](./NOTICE) 與 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。

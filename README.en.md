@@ -113,7 +113,17 @@ Estimated from single-turn long-output rows in both archived result files (compl
 
 ## Installation (copy-paste ready, for humans and AI)
 
-Prerequisites: basalt main containing `serve/models/qwen4_encoding.py` (verified on main@89c9403), Python 3, and ssh access to the box. Below, `BOX` is that machine; `SVC` is its basalt service name (`basalt-8080.service` on the 5060).
+**Pick your backend first**: basalt uses the encoder patch; Strata uses the Jinja template. They do not overlap — pick the one you actually run.
+
+- **basalt**: see 1A.
+- **Strata**: see 1B.
+- Both? Do both, independently.
+
+---
+
+### 1A. basalt (encoder patch)
+
+Prerequisites: basalt main containing `serve/models/qwen4_encoding.py` (verified on main@89c9403), Python 3, ssh access to the box. Below, `BOX` is that machine; `SVC` is its basalt service name (`basalt-8080.service` on the 5060).
 
 **Step 0: back up (always do this)**
 
@@ -179,12 +189,124 @@ curl -s http://BOX:8080/v1/chat/completions \
 ssh BOX "cp ~/basalt-main/serve/models/qwen4_encoding.py.bak-YYYYMMDD ~/basalt-main/serve/models/qwen4_encoding.py && systemctl --user restart SVC"
 ```
 
-**Summary for AI (this block is enough for a machine reader):**
-- Target file: `<basalt-main>/serve/models/qwen4_encoding.py` (Qwen4ChatEncoder; Jinja is ignored, do not touch templates).
-- Order: v1 -> v1.1 -> v1.2; each step asserts its anchor `count==1`, stop on failure.
-- External inputs (fixed paths on BOX): `/tmp/npq4-contract.txt` (v1 text), `/tmp/npq4-contract-v12.txt` (v1.2 clauses).
-- Acceptance strings: `check_v12.py` all True except `no-tools has verbatim rule == False`; smoke test returns `'{"a": 1}'`.
-- Restart required for effect; re-apply after basalt upgrades (stop on anchor mismatch).
+**Summary for AI:**
+- Target: `<basalt-main>/serve/models/qwen4_encoding.py` (Qwen4ChatEncoder; Jinja is ignored, do not touch templates).
+- Order: v1 -> v1.1 -> v1.2; each step asserts `count==1`, stop on failure.
+- External inputs (fixed paths): `/tmp/npq4-contract.txt`, `/tmp/npq4-contract-v12.txt`.
+- Acceptance: `check_v12.py` all True except `no-tools has verbatim rule == False`; smoke returns `'{"a": 1}'`.
+- Restart required; re-apply after basalt upgrades.
+
+---
+
+### 1B. Strata (Jinja template patch)
+
+Prerequisites: Strata 0.2.26+, ssh access to the box running Qwen4, and `python3` + `jinja2` there (Strata's bundled Python has it).
+
+**Why a template**: Strata renders with the model's own `chat_template.jinja` (`serve/qwen4_dialect.py`); it never reads the encoder, so the basalt patch does nothing here.
+
+**Step 0: find the template**
+
+It lives in the model's tokenizer directory, e.g.:
+
+```bash
+# official pack (.strata): read the run config's "tokenizer" value
+# custom pack: <MODEL>/strata/tokenizer/chat_template.jinja
+ssh BOX "ls -l <TOKENIZER_DIR>/chat_template.jinja"
+```
+
+**Step 1: copy it, never edit the original**
+
+```bash
+ssh BOX "cp -r <TOKENIZER_DIR> <TOKENIZER_DIR>-npq4"
+```
+
+**Step 2: copy the patch files**
+
+| Local file | Destination on BOX | Purpose |
+|---|---|---|
+| `v1.3/strata/apply_v13_strata.py` | `/tmp/` | apply the template patch |
+| `v1.3/strata/check_v13_strata.py` | `/tmp/` | render check (6 assertions) |
+| `v1.3/strata/contract_v13.txt` | `/tmp/` | output contract text |
+| `v1.3/strata/tool_v13.txt` | `/tmp/` | tool discipline text |
+
+```bash
+scp v1.3/strata/apply_v13_strata.py v1.3/strata/check_v13_strata.py \
+    v1.3/strata/contract_v13.txt v1.3/strata/tool_v13.txt BOX:/tmp/
+```
+
+**Step 3: apply**
+
+```bash
+ssh BOX "python3 /tmp/apply_v13_strata.py --template <TOKENIZER_DIR>-npq4/chat_template.jinja --in-place"
+# expect: patched -> .../chat_template.jinja
+```
+
+- Without `--in-place` it writes `*.npq4.jinja` and leaves the original alone (use this to preview).
+- The script requires a unique anchor and refuses otherwise (exit 2) instead of forcing a bad edit.
+
+**Step 4: verify (all 6 must PASS)**
+
+```bash
+ssh BOX "python3 /tmp/check_v13_strata.py <TOKENIZER_DIR>-npq4/chat_template.jinja"
+```
+
+Expected:
+```
+PASS  system header still first
+PASS  contract in no-tools prompt
+PASS  tool clause absent without tools
+PASS  tool clause present with tools
+PASS  contract still in tools prompt
+PASS  effort line preserved
+```
+
+(With Strata's bundled Python: `/path/to/control/python/bin/python3`, since the system Python may lack jinja2.)
+
+**Step 5: point the run config at the new tokenizer, restart**
+
+```bash
+ssh BOX "python3 - <<'PY'
+import json
+p='<RUN_CONFIG>.json'
+c=json.load(open(p)); c['tokenizer']='<TOKENIZER_DIR>-npq4'
+json.dump(c,open(p,'w'),indent=2); print(c['tokenizer'])
+PY"
+# restart Strata the way you normally do (systemd / nohup script / launcher)
+```
+
+**Step 6: smoke test**
+
+```bash
+curl -s http://BOX:8090/v1/chat/completions -H 'Content-Type: application/json' \
+  -d '{"model":"<MODEL_ID>","messages":[{"role":"user","content":"Reply with only JSON {\"a\": 1}."}],"max_tokens":64,"temperature":0}' \
+  | python3 -c "import json,sys; print(repr(json.load(sys.stdin)['choices'][0]['message']['content']))"
+# expect: '{"a": 1}'
+```
+
+**Rollback:**
+
+```bash
+# point the run config's tokenizer back to the original directory and restart (the original template was never modified)
+```
+
+**Summary for AI:**
+- Target: `<TOKENIZER_DIR>/chat_template.jinja` (copy to `-npq4` and patch the copy).
+- Injection point: the end of the line `{{- '<|im_start|>system\n' + 'Reasoning effort is set to ' + effort + '.' -}}`, append `NPQ4_CONTRACT`, and `NPQ4_TOOL_CONTRACT` only when `tools` is set.
+- Order: copy -> apply -> check (6) -> update run config `tokenizer` -> restart -> smoke.
+- Acceptance: `check_v13_strata.py` 6/6 PASS; smoke returns `'{"a": 1}'`.
+- No Python change, no engine rebuild; re-apply if a pack update replaces the template.
+
+---
+
+### Which backend
+
+| Your engine | Use | Takes effect |
+|---|---|---|
+| basalt (`qwen4_encoding.py`) | 1A (v1 -> v1.1 -> v1.2) | restart basalt |
+| Strata (`chat_template.jinja`) | 1B (v1.3) | restart Strata |
+| Both | do both | each restarts itself |
+
+One contract, two injection points. Measured effect: [v1.3 measurements](./v1.3/RESULTS.en.md) — uncensored build on Strata went 62->95 (basic) and 57->79 (strict).
 
 ## License
 MIT. Third-party boundaries in [NOTICE](./NOTICE) and [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
