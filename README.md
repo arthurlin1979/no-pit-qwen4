@@ -4,12 +4,11 @@
 
 ![鎮站之鳥](assets/pet.jpg)
 
-> 🆕 v1.4：v1.3 合約第三種落地——oMLX（`encoding_qwen4.py`，MLX 版 Qwen4 定調版）。v1.3：basalt＋strata；v1.1：tool 紀律；v1.2：verbatim＋check-before-act（正式版）。
-> v1（2026-12-06）：qwen4 不讀 Jinja，走 encoder——合約改由 server 側注入，裸考 66→86／89。
+> 🆕 v1.4：v1.3 合約第三種落地——oMLX（`encoding_qwen4.py`，MLX 版 Qwen4 定調版）。現行預設：v1＋v1.1＋v1.2（basalt 正式版，2026-12-07 起）；v1.3（strata）、v1.4（oMLX）按後端選用。
 
-本專案用於改善 Qwen4-35B-A3B 在 basalt 上的輸出紀律。Qwen4 是 Qwen 開源模型的第四代（ hybrid DeltaNet＋稀疏注意力、原生 1M context、預設會 thinking），模型很聰明，但**輸出很不受控**：該吐純 JSON 的地方包圍欄、該一次叫一個工具的地方一次叫兩個。說白了，跟 v8.1 自述裡的 qwen3.8 同一個毛病——笨的不是模型，是沒對齊輸出協議。
+本專案用於改善 Qwen4-35B-A3B 的輸出紀律：該吐純 JSON 的地方包圍欄、該一次叫一個工具的地方一次叫兩個——笨的不是模型，是沒對齊輸出協議。解法是把同一份合約字寫進每個請求的 system 首段（server 側注入，客戶端不用改）。
 
-跟 qwen3.8 最大的不同：qwen4 在 basalt 走 `qwen4 encoder` 渲染，**Jinja 模板塞了也沒人讀**。所以這一包沒有 `.jinja`，是一支 encoder 補丁（`apply.py`）：把 v8 同款合約字直接寫進每個請求的 system 首段。裸考 66／89 → 86／89，多出來的 20 分全是格式分。
+三個後端、三種注入點（見下文〈安裝方式〉與〈實測成績〉）：basalt 走 encoder 補丁（v1→v1.1→v1.2）、Strata 走 Jinja 模板（v1.3）、oMLX 走 `encoding_qwen4.py`（v1.4）。
 
 適用範圍：basalt main（含 `qwen4exp` 的版本）＋ Qwen4-35B-A3B 系 pack ＋ Mac oMLX（v1.4，j4n4 系 MLX 包）。主力驗證平台：5060 Ti 16G（NVFP4 pack，ctx 512K）；oMLX 驗證平台：Mac Studio M3 Ultra 512G（oQ4e-MTP，ctx 524288）。
 
@@ -31,7 +30,14 @@
 | v1.3 | 同一份合約支援兩個後端：basalt（沿用 v1～v1.2）＋**strata（Jinja 模板注入）** | `v1.3/` |
 | v1.4 | v1.3 合約的 oMLX 落地（`encoding_qwen4.py`；定調 v1.4＝v13 那套，v12 留相容） | `v1.4/` |
 
-## 實測成績（basalt 區＝官方 stock 包；核對日期：2026-12-06，5060 Ti 16G，basalt main@89c9403，NVFP4 pack，ctx 524288）
+## 實測成績（核對日期見各節；跨權重不混算，見〈已知限制〉）
+
+| 節 | 平台／卷 | 裸考 | 有合約 | 差 |
+|---|---|---|---|---|
+| 版本一 | basalt／經典 89 | 66 | **87**（v1.1） | ＋21（格式分） |
+| 版本二 | basalt／困難 100 | 61 | **68**（v1.2） | ＋7 |
+| 版本三 | Strata 官方包／困難＋基礎 | 48／72 | **62／89**（v1.3） | ＋14／＋17 |
+| 版本四 | oMLX／簡單 105＋複雜 100 | 83／60 | **99／72**（v1.4） | ＋16／＋12 |
 
 ### 版本一：經典版（Ability 89＋Code 11＋Speed 4）前後比對
 
@@ -128,19 +134,14 @@ v1.2 **5/5 全對**，裸考 2/5；有／無合約吞吐一致（~4.1–4.4K t/s
 3. 權重標示（不混算）：本節 basalt 成績一律是**官方 stock 包**；**破解版**（Jimesarrice uncensored，Strata 上）成績見 [v1.3 實測](./v1.3/RESULTS.md)（基礎 62→95、嚴格 57→79）。同一份合約、不同權重，分開標。
 4. 16G 卡 3481 experts 在 SSD：prefill 實測不拖腿，但這是 5060 的配置結論，32G 卡另計。
 
-## 先從這裡讀
-- [v1 版自述](./v1/RELEASE.md)：為什麼是 encoder 補丁不是 Jinja
-- [v1.1 版自述](./v1.1/RELEASE.md)：tool 紀律
-- [v1.2 版自述](./v1.2/RELEASE.md)：verbatim＋check-before-act（正式版；已驗證／前瞻分開標示）
-- [v1.3 版自述](./v1.3/RELEASE.md)：同一份合約支援 basalt＋strata（strata 走 Jinja 模板）
-- [v1.4 版自述](./v1.4/omlx/RELEASE.md)：v1.3 合約落 oMLX（定調版；v12 留相容）
-- [v1.4 oMLX 安裝](./v1.4/omlx/INSTALL.md)：權重 33G＋trust＋參數＋apply／check／activate
-- [v1.3 實測](./v1.3/RESULTS.md)：破解版在 Strata 上 62→95、57→79，Loop 無效（附速度表）
-- [100 題逐題對照](./catalogue/LLM-Test-100-compare.md)：裸考 vs v1.2，每題過掛與失敗原因
-- [BLOCKS.md](./BLOCKS.md)：改了什麼（只列本專案修改）
-- [PITFALLS.md](./PITFALLS.md)：坑速查
-- [catalogue/](./catalogue/INDEX.md)：114 題逐條紀錄
-- [SOURCES.md](./SOURCES.md)：來源與證據邊界
+## 先從這裡讀（6 條，其它入口見各節）
+
+- 想裝：下文〈安裝方式〉（先選後端 1A／1B／1C）
+- 想看分數：上表〈實測成績一覽〉→ 各版本節；分速表見 [v1.4 SPEED](./v1.4/omlx/SPEED.md)、[`catalogue/speed.md`](./catalogue/speed.md)
+- 想懂原理：[v1 版自述](./v1/RELEASE.md)（為什麼是 encoder 補丁不是 Jinja)
+- 踩坑速查：[PITFALLS.md](./PITFALLS.md)（NQ4-008 oMLX trust 等 8 條）
+- 逐題紀錄：[catalogue/](./catalogue/INDEX.md)（114 題）、[SOURCES.md](./SOURCES.md)（來源與證據邊界）
+- 版本自述：[v1](./v1/RELEASE.md)／[v1.1](./v1.1/RELEASE.md)／[v1.2](./v1.2/RELEASE.md)／[v1.3](./v1.3/RELEASE.md)／[v1.4](./v1.4/omlx/RELEASE.md)（含 [oMLX 安裝](./v1.4/omlx/INSTALL.md)）
 
 ## 安裝方式（人跟 AI 照貼就會動）
 

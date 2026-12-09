@@ -4,12 +4,11 @@
 
 ![鎮站之鳥](assets/pet.jpg)
 
-> 🆕 v1.4: third landing of the v1.3 contract — oMLX (`encoding_qwen4.py`, designated MLX build for Qwen4). v1.3: basalt + strata; v1.1: tool discipline; v1.2: verbatim + check-before-act (official).
-> v1 (2026-12-06): qwen4 does not read Jinja — it renders through an encoder. The contract is injected server-side instead. Naked-run score 66/89 → 86/89.
+> 🆕 v1.4: third landing of the v1.3 contract — oMLX (`encoding_qwen4.py`, designated MLX build for Qwen4). Current default: v1 + v1.1 + v1.2 (basalt official, since 2026-12-07); v1.3 (strata) and v1.4 (oMLX) per backend.
 
-This project fixes the output discipline of Qwen4-35B-A3B on basalt. Qwen4 is the 4th generation of Qwen open models (hybrid DeltaNet + sparse attention, native 1M context, thinks by default). The model is smart, but its output is unruly: fences around what should be raw JSON, two tool calls where one was asked. Frankly, the same disease as qwen3.8 in the v8.1 notes — the model isn't dumb, the output protocol was never aligned.
+This project fixes the output discipline of Qwen4-35B-A3B: fences around what should be raw JSON, two tool calls where one was asked. Frankly, the same disease as qwen3.8 in the v8.1 notes — the model isn't dumb, the output protocol was never aligned. The fix writes the same contract text into the leading system turn of every request (server-side injection; clients change nothing).
 
-The big difference from qwen3.8: on basalt, qwen4 renders via the `qwen4 encoder`, and **a Jinja template is never read**. So there is no `.jinja` in this package — it is an encoder patch (`apply.py`) that writes the v8 contract text into the leading system turn of every request. Naked 66/89 → 86/89; all 20 recovered points are format points.
+Three backends, three injection points (see 〈Installation〉 and 〈Measured results〉 below): basalt via encoder patch (v1 -> v1.1 -> v1.2), Strata via Jinja template (v1.3), oMLX via `encoding_qwen4.py` (v1.4).
 
 Scope: basalt main (builds with `qwen4exp`) + Qwen4-35B-A3B packs + Mac oMLX (v1.4, j4n4-style MLX packs). Primary validation box: 5060 Ti 16G (NVFP4 pack, 512K ctx); oMLX validation box: Mac Studio M3 Ultra 512G (oQ4e-MTP, ctx 524288).
 
@@ -31,7 +30,14 @@ Scope: basalt main (builds with `qwen4exp`) + Qwen4-35B-A3B packs + Mac oMLX (v1
 | v1.3 | one contract, two backends: basalt (v1-v1.2 as before) + **strata (Jinja template injection)** | `v1.3/` |
 | v1.4 | the v1.3 contract landed on oMLX (`encoding_qwen4.py`; designated v1.4 = the v13 set, v12 kept for compatibility) | `v1.4/` |
 
-## Measured results (basalt section = official stock pack; checked 2026-12-06; 5060 Ti 16G; basalt main@89c9403; NVFP4 pack; ctx 524288)
+## Measured results (check dates per section; never mixed across weights, see 〈Known limits〉)
+
+| Section | Platform / paper | Naked | With contract | Delta |
+|---|---|---|---|---|
+| Version 1 | basalt / classic 89 | 66 | **87** (v1.1) | +21 (format points) |
+| Version 2 | basalt / strict 100 | 61 | **68** (v1.2) | +7 |
+| Version 3 | Strata official pack / strict + basic | 48 / 72 | **62 / 89** (v1.3) | +14 / +17 |
+| Version 4 | oMLX / simple 105 + complex 100 | 83 / 60 | **99 / 72** (v1.4) | +16 / +12 |
 
 ### Version 1: classic (Ability 89 + Code 11 + Speed 4), before/after
 
@@ -128,19 +134,14 @@ Estimated from single-turn long-output rows in both archived result files (compl
 3. Weight labels (never mixed): basalt scores in this section are always the **official stock pack**; **uncensored** scores (Jimesarrice uncensored, on Strata) are in [v1.3 measurements](./v1.3/RESULTS.en.md) (basic 62->95, strict 57->79). Same contract, different weights, reported separately.
 4. 3481 experts on SSD on the 16G card: prefill measured fine, but that conclusion belongs to the 5060 config; 32G cards differ.
 
-## Read first
-- [v1 release notes](./v1/RELEASE.md): why an encoder patch instead of Jinja
-- [v1.1 release notes](./v1.1/RELEASE.md): tool discipline
-- [v1.2 release notes](./v1.2/RELEASE.md): verbatim + check-before-act (official; validated vs forward-looking split)
-- [v1.3 release notes](./v1.3/RELEASE.md): one contract for basalt + strata (strata uses the Jinja template)
-- [v1.4 release notes](./v1.4/omlx/RELEASE.md): the v1.3 contract on oMLX (designated build; v12 kept for compatibility)
-- [v1.4 oMLX install](./v1.4/omlx/INSTALL.md): 33 GB weights + trust + parameters + apply / check / activate
-- [v1.3 measurements](./v1.3/RESULTS.en.md): uncensored build on Strata, 62->95 and 57->79, Loop useless (with speed tables)
-- [100-item per-question comparison](./catalogue/LLM-Test-100-compare.md): naked vs v1.2, each item's pass/fail and failure cause
-- [BLOCKS.md](./BLOCKS.md): what was changed (project changes only)
-- [PITFALLS.md](./PITFALLS.md): pitfall lookup
-- [catalogue/](./catalogue/INDEX.md): per-question records of the 114
-- [SOURCES.md](./SOURCES.md): sources and evidence boundaries
+## Read first (6 items; other entries live in their sections)
+
+- To install: 〈Installation〉 below (pick a backend first: 1A / 1B / 1C)
+- To see scores: the 〈Measured results〉 table above, then each version section; per-item speeds: [v1.4 SPEED](./v1.4/omlx/SPEED.en.md), [`catalogue/speed.md`](./catalogue/speed.md)
+- To understand why: [v1 release notes](./v1/RELEASE.md) (why an encoder patch instead of Jinja)
+- Pitfall lookup: [PITFALLS.md](./PITFALLS.md) (8 entries incl. NQ4-008 oMLX trust)
+- Per-question records: [catalogue/](./catalogue/INDEX.md) (114 items), [SOURCES.md](./SOURCES.md) (sources and evidence boundaries)
+- Release notes: [v1](./v1/RELEASE.md) / [v1.1](./v1.1/RELEASE.md) / [v1.2](./v1.2/RELEASE.md) / [v1.3](./v1.3/RELEASE.md) / [v1.4](./v1.4/omlx/RELEASE.md) (incl. [oMLX install](./v1.4/omlx/INSTALL.md))
 
 ## Installation (copy-paste ready, for humans and AI)
 
