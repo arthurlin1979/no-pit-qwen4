@@ -127,9 +127,12 @@ Estimated from single-turn long-output rows in both archived result files (compl
 |---|---|---|---|---|
 | v1.2 (text-only) | 10 | 132.9 tok/s | 185.0 (R3L-01) | 114.2 |
 | Naked (text-only) | 16 | 157.1 tok/s | 201.2 (HLOG-009) | 104.3 |
+| Mac naked (oMLX, same 2048-cap rows) | 5 | ~150 tok/s | 158.3 (R2L-05) | 136.1 |
+| Mac v1.4 (same rows) | 5 | ~65 tok/s | 79.3 (R2C-04) | 53.1 |
 
 - Rows with images mix in image prefill; reference only (v1.2 164.7 / naked 114.5).
 - Both sit in the 100-200 tok/s band; the row sets differ and thinking volume varies, so the average gap is not a contract effect — the contract does not change decode.
+- The two Mac rows use same-2048-cap long rows, completion / wall; the v1.4 slowness carries an unsplit thermal confound (naked ran first, v1.4 later, 1-2 hours of sustained load) — numbers stated, causes not claimed; see [v1.4 SPEED](./v1.4/omlx/SPEED.en.md).
 - Method: per-question `completion_tokens ÷ ms`, computed straight from the archived results, no rerun for this.
 
 ### History
