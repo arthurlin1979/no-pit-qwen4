@@ -11,7 +11,7 @@ This project fixes the output discipline of Qwen4-35B-A3B on basalt. Qwen4 is th
 
 The big difference from qwen3.8: on basalt, qwen4 renders via the `qwen4 encoder`, and **a Jinja template is never read**. So there is no `.jinja` in this package — it is an encoder patch (`apply.py`) that writes the v8 contract text into the leading system turn of every request. Naked 66/89 → 86/89; all 20 recovered points are format points.
 
-Scope: basalt main (builds with `qwen4exp`) + Qwen4-35B-A3B packs. Primary validation box: 5060 Ti 16G (NVFP4 pack, 512K ctx).
+Scope: basalt main (builds with `qwen4exp`) + Qwen4-35B-A3B packs + Mac oMLX (v1.4, j4n4-style MLX packs). Primary validation box: 5060 Ti 16G (NVFP4 pack, 512K ctx); oMLX validation box: Mac Studio M3 Ultra 512G (oQ4e-MTP, ctx 524288).
 
 ## Upstream
 
@@ -79,6 +79,19 @@ Same official `Compact.strata` + PLE-Q8; only the Loop switch and the v1.3 templ
 Cross-weight reference (different weights, never mixed): basalt v1.2 official strict 68 / basic 98; Strata v1.3 uncensored strict 79 / basic 95.
 
 In one line: **the template works** (official +14/+17, uncensored +22/+33); **Loop does nothing** (zero benefit in 12 comparisons, off); **official vision is unusable** (engine gap, use the GGUF route for images).
+
+### v4: Mac oMLX v1.4 4-run batch (night of 2026-12-09, pass@1, Mac Studio M3 Ultra 512G, oMLX 0.8.6rc1, j4n4 oQ4e-MTP, ctx 524288)
+
+raw = stock `encoding_qwen4.py`; v1.4 = v1.3 contract injected server-side (render-verified before each run, raw restored after). Details: [v1.4 measurements](./v1.4/omlx/RESULTS.en.md) (per-item speeds: [SPEED](./v1.4/omlx/SPEED.en.md)).
+
+| Paper | raw | v1.4 | delta |
+|---|---|---|---|
+| Simple v0.1 (105 rows: 89 + 11 + 5) | 83 (71 / 8 / 4) | **99 (86 / 8 / 5)** | +16 |
+| Complex current (100 rows: 84 + 11 + 5) | 60 (48 / 8 / 4) | **72 (60 / 7 / 5)** | +12 |
+
+- Item notes: 9+ turn-limit recoveries, R8T-09 stray tool call, HOPS-004 (raw single-probe FAIL -> PASS), HIMG-009; 5 bidirectional flips as temp-1.0 noise candidates; code -1 is noise-grade.
+- Wall time v1.4 ~= 2.2x raw (healthy cost of more correct single-call rounds); prefill same band (SPD table: raw 192K fails 4/5 on both papers -> v1.4 sweeps 5/5); decode column pending an A/B crossover split of the thermal confound — numbers stated, causes not claimed.
+- Never mixed across weights: these are uncensored Mac scores, not tabled against the basalt official stock pack.
 
 ### 5060 Ti 16G speeds this round (LLM-Test-100, 5 lengths)
 
@@ -336,7 +349,7 @@ Prerequisites: oMLX (verified on 0.8.6rc1) + a j4n4-style MLX Qwen4 pack (no `ch
 | oMLX (`encoding_qwen4.py`) | 1C (v1.4, designated = the v13 set) | restart omlx-server |
 | Several | do each one | each restarts itself |
 
-One contract, three injection points. Measured effect: [v1.3 measurements](./v1.3/RESULTS.en.md) — uncensored build on Strata went 62->95 (basic) and 57->79 (strict). oMLX scores pending the full 4-run batch (raw / v1.4 x simple v0.1 / complex current).
+One contract, three injection points. Measured effect: [v1.3 measurements](./v1.3/RESULTS.en.md) — uncensored build on Strata went 62->95 (basic) and 57->79 (strict); [v1.4 measurements](./v1.4/omlx/RESULTS.en.md) — uncensored build on oMLX went 83->99 (simple) and 60->72 (complex).
 
 ## License
 MIT. Third-party boundaries in [NOTICE](./NOTICE) and [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).

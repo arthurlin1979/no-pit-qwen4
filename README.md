@@ -11,7 +11,7 @@
 
 跟 qwen3.8 最大的不同：qwen4 在 basalt 走 `qwen4 encoder` 渲染，**Jinja 模板塞了也沒人讀**。所以這一包沒有 `.jinja`，是一支 encoder 補丁（`apply.py`）：把 v8 同款合約字直接寫進每個請求的 system 首段。裸考 66／89 → 86／89，多出來的 20 分全是格式分。
 
-適用範圍：basalt main（含 `qwen4exp` 的版本）＋ Qwen4-35B-A3B 系 pack。主力驗證平台：5060 Ti 16G（NVFP4 pack，ctx 512K）。
+適用範圍：basalt main（含 `qwen4exp` 的版本）＋ Qwen4-35B-A3B 系 pack ＋ Mac oMLX（v1.4，j4n4 系 MLX 包）。主力驗證平台：5060 Ti 16G（NVFP4 pack，ctx 512K）；oMLX 驗證平台：Mac Studio M3 Ultra 512G（oQ4e-MTP，ctx 524288）。
 
 ## 上游出處（upstream）
 
@@ -79,6 +79,19 @@ client 送合約對照組：85／89（server 注入 86，反而多 1 分，證�
 跨權重對照（不同權重不混算）：basalt v1.2 官方包困難 68／基礎 98；Strata v1.3 破解版困難 79／基礎 95。
 
 一句話：**模板有效**（官方 +14／+17、破解版 +22／+33）；**Loop 無效**（12 組對照零實益，關）；**官方圖形不可用**（引擎缺口，要圖形走 GGUF 路線）。
+
+### 版本四：Mac oMLX v1.4 四跑（2026-12-09 夜，pass@1，Mac Studio M3 Ultra 512G，oMLX 0.8.6rc1，j4n4 oQ4e-MTP，ctx 524288）
+
+raw＝原 `encoding_qwen4.py`；v1.4＝v1.3 合約服務端注入（跑前 render 驗過，跑後還原）。詳細見 [v1.4 實測](./v1.4/omlx/RESULTS.md)（分速表見 [SPEED](./v1.4/omlx/SPEED.md)）。
+
+| 卷 | raw | v1.4 | 差 |
+|---|---|---|---|
+| 簡單 v0.1（105 rows：89＋11＋5） | 83（71／8／4） | **99（86／8／5）** | ＋16 |
+| 複雜現行（100 rows：84＋11＋5） | 60（48／8／4） | **72（60／7／5）** | ＋12 |
+
+- 對號入座：turn-limit 翻紅 9＋題、R8T-09 亂叫工具、HOPS-004（raw 單題 FAIL→PASS）、HIMG-009；雙向翻黑 5 題列 temp 1.0 噪聲候選；code -1 噪聲級。
+- 用時 v1.4 ≈ raw 2.2x（多輪正確單 call 代價）；prefill 同級（SPD 見 SPEED 表，raw 192K 兩卷翻車 4/5→v1.4 5/5 全過）；decode 欄待 A/B 交叉拆熱牆混淆，只列數字不斷言。
+- 跨權重不混算：這是 uncensored Mac 版成績，不跟 basalt 官方 stock 包並表。
 
 ### 5060 Ti 16G 本輪速度（LLM-Test-100 5 速）
 
@@ -337,7 +350,7 @@ curl -s http://BOX:8090/v1/chat/completions -H 'Content-Type: application/json' 
 | oMLX（`encoding_qwen4.py`） | 1C（v1.4，定調＝v13 那套） | 重啟 omlx-server |
 | 多個都跑 | 各做一次 | 各自重啟 |
 
-同一份合約文字，三個注入點。效果實測見 [v1.3 實測](./v1.3/RESULTS.md)：破解版在 Strata 上 62→95（基礎）、57→79（困難）。oMLX 分數待全量四跑（raw／v1.4 × 簡單 v0.1／複雜現行卷）。
+同一份合約文字，三個注入點。效果實測見 [v1.3 實測](./v1.3/RESULTS.md)：破解版在 Strata 上 62→95（基礎）、57→79（困難）；[v1.4 實測](./v1.4/omlx/RESULTS.md)：破解版在 oMLX 上 83→99（簡單）、60→72（複雜）。
 
 ## 授權
 MIT。第三方邊界見 [NOTICE](./NOTICE) 與 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。
