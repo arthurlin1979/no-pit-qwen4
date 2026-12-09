@@ -4,7 +4,7 @@
 
 ![鎮站之鳥](assets/pet.jpg)
 
-> 🆕 v1.3: one contract for two backends (basalt + strata; strata injects through the Jinja template). v1.1: tool discipline; v1.2: verbatim + check-before-act. v1 + v1.1 + v1.2 = current default (v1.2 official since 2026-12-06; behavioral gains are forward-looking, see the validated vs forward-looking split in the v1.2 release notes).
+> 🆕 v1.4: third landing of the v1.3 contract — oMLX (`encoding_qwen4.py`, designated MLX build for Qwen4). v1.3: basalt + strata; v1.1: tool discipline; v1.2: verbatim + check-before-act (official).
 > v1 (2026-12-06): qwen4 does not read Jinja — it renders through an encoder. The contract is injected server-side instead. Naked-run score 66/89 → 86/89.
 
 This project fixes the output discipline of Qwen4-35B-A3B on basalt. Qwen4 is the 4th generation of Qwen open models (hybrid DeltaNet + sparse attention, native 1M context, thinks by default). The model is smart, but its output is unruly: fences around what should be raw JSON, two tool calls where one was asked. Frankly, the same disease as qwen3.8 in the v8.1 notes — the model isn't dumb, the output protocol was never aligned.
@@ -29,6 +29,7 @@ Scope: basalt main (builds with `qwen4exp`) + Qwen4-35B-A3B packs. Primary valid
 | v1.1 | v1 + tool discipline (one tool call per turn; appended only when tools present) | `v1.1/` |
 | v1.2 | v1.1 + verbatim / check-before-act (**official**; behavioral gains are forward-looking, see the v1.2 release notes) | `v1.2/` |
 | v1.3 | one contract, two backends: basalt (v1-v1.2 as before) + **strata (Jinja template injection)** | `v1.3/` |
+| v1.4 | the v1.3 contract landed on oMLX (`encoding_qwen4.py`; designated v1.4 = the v13 set, v12 kept for compatibility) | `v1.4/` |
 
 ## Measured results (basalt section = official stock pack; checked 2026-12-06; 5060 Ti 16G; basalt main@89c9403; NVFP4 pack; ctx 524288)
 
@@ -119,6 +120,8 @@ Estimated from single-turn long-output rows in both archived result files (compl
 - [v1.1 release notes](./v1.1/RELEASE.md): tool discipline
 - [v1.2 release notes](./v1.2/RELEASE.md): verbatim + check-before-act (official; validated vs forward-looking split)
 - [v1.3 release notes](./v1.3/RELEASE.md): one contract for basalt + strata (strata uses the Jinja template)
+- [v1.4 release notes](./v1.4/omlx/RELEASE.md): the v1.3 contract on oMLX (designated build; v12 kept for compatibility)
+- [v1.4 oMLX install](./v1.4/omlx/INSTALL.md): 33 GB weights + trust + parameters + apply / check / activate
 - [v1.3 measurements](./v1.3/RESULTS.en.md): uncensored build on Strata, 62->95 and 57->79, Loop useless (with speed tables)
 - [100-item per-question comparison](./catalogue/LLM-Test-100-compare.md): naked vs v1.2, each item's pass/fail and failure cause
 - [BLOCKS.md](./BLOCKS.md): what was changed (project changes only)
@@ -128,11 +131,12 @@ Estimated from single-turn long-output rows in both archived result files (compl
 
 ## Installation (copy-paste ready, for humans and AI)
 
-**Pick your backend first**: basalt uses the encoder patch; Strata uses the Jinja template. They do not overlap — pick the one you actually run.
+**Pick your backend first**: basalt uses the encoder patch; Strata uses the Jinja template; oMLX uses the `encoding_qwen4.py` injection. They do not overlap — pick the one you actually run.
 
 - **basalt**: see 1A.
 - **Strata**: see 1B.
-- Both? Do both, independently.
+- **oMLX**: see 1C.
+- Running several? Do each one independently.
 
 ---
 
@@ -313,15 +317,26 @@ curl -s http://BOX:8090/v1/chat/completions -H 'Content-Type: application/json' 
 
 ---
 
+### 1C. oMLX (`encoding_qwen4.py` injection, v1.4)
+
+Prerequisites: oMLX (verified on 0.8.6rc1) + a j4n4-style MLX Qwen4 pack (no `chat_template.jinja`; renders through its own `encoding_qwen4.py`).
+
+- Order: back up the original -> `apply_v14_omlx.py --variant v13` writes the variant -> `check_v14_omlx.py` (7 checks) -> `--activate` -> restart `omlx-server` (oMLX.app respawns it automatically) -> smoke test.
+- Acceptance: 7/7 check PASS; smoke test returns a short plain-text answer.
+- Note: the model's `.py` files are custom code, so enable `trust_remote_code` first or loading is refused; the failure cache only clears on restart. Full steps: [`v1.4/omlx/INSTALL.md`](./v1.4/omlx/INSTALL.md).
+
+---
+
 ### Which backend
 
 | Your engine | Use | Takes effect |
 |---|---|---|
 | basalt (`qwen4_encoding.py`) | 1A (v1 -> v1.1 -> v1.2) | restart basalt |
 | Strata (`chat_template.jinja`) | 1B (v1.3) | restart Strata |
-| Both | do both | each restarts itself |
+| oMLX (`encoding_qwen4.py`) | 1C (v1.4, designated = the v13 set) | restart omlx-server |
+| Several | do each one | each restarts itself |
 
-One contract, two injection points. Measured effect: [v1.3 measurements](./v1.3/RESULTS.en.md) — uncensored build on Strata went 62->95 (basic) and 57->79 (strict).
+One contract, three injection points. Measured effect: [v1.3 measurements](./v1.3/RESULTS.en.md) — uncensored build on Strata went 62->95 (basic) and 57->79 (strict). oMLX scores pending the full 4-run batch (raw / v1.4 x simple v0.1 / complex current).
 
 ## License
 MIT. Third-party boundaries in [NOTICE](./NOTICE) and [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).

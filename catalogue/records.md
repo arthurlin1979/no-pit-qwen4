@@ -69,3 +69,11 @@
 - v1.2 困難：57/100 → **79/100**（ability 45→66，turn-limit 22→1，翻紅 24／翻黑 2）。
 - 速度幾乎不變（prefill 2.84–3.20K、decode 114–125、耗時 +7% 內）。
 - Loop 對 abliterated 重打包無效（分數不動、速度 −33%）。
+
+## v1.4 oMLX 落地＋Mac 四跑（2026-12-09 夜，oMLX 0.8.6rc1，j4n4 oQ4e-MTP，ctx 524288，pass@1）
+- 方法：`v1.4/omlx/`（apply 錨點＋check 7/7＋INSTALL），v1.4 定調＝v13 那套；v12 留相容。
+- 簡單卷 v0.1（105 rows）：raw ability 71/code 8/speed 4（83/105）→ v1.4 ability **86**/code 8/speed 5（**99/105**，＋16）。
+- 複雜卷現行（100 rows）：raw ability 48/code 8/speed 4（60/100）→ v1.4 ability **60**/code 7/speed 5（**72/100**，＋12；code -1 屬 temp 1.0 噪聲候選）。
+- 對號入座：turn-limit 翻紅 9 題（HTOL-014／R2T-04／R2T-12／R4T-03／R7T-05／R7T-08／R8T-03／R8T-07／R8T-08／HTOL-011／R2T-01 類）、unexpected-tool 翻紅（R8T-09）、HOPS-004 狀態追蹤撿回、HIMG-009 視覺撿回；雙向翻轉 5 題（LOG-003／HDF-008／HDF-017／R3F-03／R2T-10）列噪聲候選。
+- 耗时：v1.4 跑是 raw 的 ~2.2x（325s/387s vs 134s/181s）——合約修掉 turn-limit，多輪正確單 call 來回多，屬健康代價；吞吐看 speed 欄另計。
+- 檔：`no-pit-llm-test-100/results/run-20261209-macqwen4-{raw,v14}[-v01].json`（v13 檔名已正名 v14；客戶端前置法的 v12.json 已丟棄）。

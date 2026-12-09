@@ -4,7 +4,7 @@
 
 ![鎮站之鳥](assets/pet.jpg)
 
-> 🆕 v1.3：同一份合約支援 basalt 與 strata 兩個後端（strata 走 Jinja 模板注入）。v1.1：tool 紀律；v1.2：verbatim＋check-before-act。v1＋v1.1＋v1.2＝現行預設（2026-12-07 起 v1.2 為正式版；其中行為改善屬前瞻，見 v1.2 RELEASE 的已驗證／前瞻區分）。
+> 🆕 v1.4：v1.3 合約第三種落地——oMLX（`encoding_qwen4.py`，MLX 版 Qwen4 定調版）。v1.3：basalt＋strata；v1.1：tool 紀律；v1.2：verbatim＋check-before-act（正式版）。
 > v1（2026-12-06）：qwen4 不讀 Jinja，走 encoder——合約改由 server 側注入，裸考 66→86／89。
 
 本專案用於改善 Qwen4-35B-A3B 在 basalt 上的輸出紀律。Qwen4 是 Qwen 開源模型的第四代（ hybrid DeltaNet＋稀疏注意力、原生 1M context、預設會 thinking），模型很聰明，但**輸出很不受控**：該吐純 JSON 的地方包圍欄、該一次叫一個工具的地方一次叫兩個。說白了，跟 v8.1 自述裡的 qwen3.8 同一個毛病——笨的不是模型，是沒對齊輸出協議。
@@ -29,6 +29,7 @@
 | v1.1 | v1＋tool 紀律（單輪一個 tool call；有 tools 才追加） | `v1.1/` |
 | v1.2 | v1.1＋verbatim／check-before-act（**正式版**；行為改善屬前瞻，見 v1.2 RELEASE） | `v1.2/` |
 | v1.3 | 同一份合約支援兩個後端：basalt（沿用 v1～v1.2）＋**strata（Jinja 模板注入）** | `v1.3/` |
+| v1.4 | v1.3 合約的 oMLX 落地（`encoding_qwen4.py`；定調 v1.4＝v13 那套，v12 留相容） | `v1.4/` |
 
 ## 實測成績（basalt 區＝官方 stock 包；核對日期：2026-12-06，5060 Ti 16G，basalt main@89c9403，NVFP4 pack，ctx 524288）
 
@@ -119,6 +120,8 @@ v1.2 **5/5 全對**，裸考 2/5；有／無合約吞吐一致（~4.1–4.4K t/s
 - [v1.1 版自述](./v1.1/RELEASE.md)：tool 紀律
 - [v1.2 版自述](./v1.2/RELEASE.md)：verbatim＋check-before-act（正式版；已驗證／前瞻分開標示）
 - [v1.3 版自述](./v1.3/RELEASE.md)：同一份合約支援 basalt＋strata（strata 走 Jinja 模板）
+- [v1.4 版自述](./v1.4/omlx/RELEASE.md)：v1.3 合約落 oMLX（定調版；v12 留相容）
+- [v1.4 oMLX 安裝](./v1.4/omlx/INSTALL.md)：權重 33G＋trust＋參數＋apply／check／activate
 - [v1.3 實測](./v1.3/RESULTS.md)：破解版在 Strata 上 62→95、57→79，Loop 無效（附速度表）
 - [100 題逐題對照](./catalogue/LLM-Test-100-compare.md)：裸考 vs v1.2，每題過掛與失敗原因
 - [BLOCKS.md](./BLOCKS.md)：改了什麼（只列本專案修改）
@@ -128,11 +131,12 @@ v1.2 **5/5 全對**，裸考 2/5；有／無合約吞吐一致（~4.1–4.4K t/s
 
 ## 安裝方式（人跟 AI 照貼就會動）
 
-**先選後端**：basalt 走 encoder 補丁；Strata 走 Jinja 模板。兩者互不相通，選你實際在跑的那個。
+**先選後端**：basalt 走 encoder 補丁；Strata 走 Jinja 模板；oMLX 走 `encoding_qwen4.py` 注入。三者互不相通，選你實際在跑的那個。
 
 - **basalt**：看 1A。
 - **Strata**：看 1B。
-- 兩個都跑？兩邊各做一次，互不影響。
+- **oMLX**：看 1C。
+- 多個都跑？各做一次，互不影響。
 
 ---
 
@@ -314,15 +318,26 @@ curl -s http://BOX:8090/v1/chat/completions -H 'Content-Type: application/json' 
 
 ---
 
-### 兩個後端怎麼選
+### 1C. oMLX（`encoding_qwen4.py` 注入，v1.4）
+
+前提：oMLX（驗證於 0.8.6rc1）＋j4n4 系 MLX Qwen4 包（無 `chat_template.jinja`、靠自定義 `encoding_qwen4.py` 渲染的那種）。
+
+- 順序：備份原檔 → `apply_v14_omlx.py --variant v13` 寫 variant → `check_v14_omlx.py`（7 項）→ `--activate` → 重啟 `omlx-server`（oMLX.app 自動重生）→ 煙霧。
+- 驗收：check 7/7 PASS；煙霧回短句純文字。
+- 注意：模型目錄的 `.py` 是 custom code，先開 `trust_remote_code` 否則拒載；失敗緩存要重啟才清。完整步驟見 [`v1.4/omlx/INSTALL.md`](./v1.4/omlx/INSTALL.md)。
+
+---
+
+### 後端怎麼選
 
 | 你的引擎 | 用哪個 | 生效方式 |
 |---|---|---|
 | basalt（`qwen4_encoding.py`） | 1A（v1 → v1.1 → v1.2） | 重啟 basalt |
 | Strata（`chat_template.jinja`） | 1B（v1.3） | 重啟 Strata |
-| 兩個都跑 | 兩邊各做一次 | 各自重啟 |
+| oMLX（`encoding_qwen4.py`） | 1C（v1.4，定調＝v13 那套） | 重啟 omlx-server |
+| 多個都跑 | 各做一次 | 各自重啟 |
 
-同一份合約文字，兩個注入點。效果實測見 [v1.3 實測](./v1.3/RESULTS.md)：破解版在 Strata 上 62→95（基礎）、57→79（困難）。
+同一份合約文字，三個注入點。效果實測見 [v1.3 實測](./v1.3/RESULTS.md)：破解版在 Strata 上 62→95（基礎）、57→79（困難）。oMLX 分數待全量四跑（raw／v1.4 × 簡單 v0.1／複雜現行卷）。
 
 ## 授權
 MIT。第三方邊界見 [NOTICE](./NOTICE) 與 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。
