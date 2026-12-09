@@ -30,6 +30,14 @@ Scope: basalt main (builds with `qwen4exp`) + Qwen4-35B-A3B packs + Mac oMLX (v1
 | v1.3 | one contract, two backends: basalt (v1-v1.2 as before) + **strata (Jinja template injection)** | `v1.3/` |
 | v1.4 | the v1.3 contract landed on oMLX (`encoding_qwen4.py`; designated v1.4 = the v13 set, v12 kept for compatibility) | `v1.4/` |
 
+## Pinned validation environments (reproducibility: match engine versions before upgrading)
+
+| Backend | Engine | Weights | Ctx | Validation box |
+|---|---|---|---|---|
+| basalt | main@89c9403 | jesdga/Qwen4-35B-A3B-Basalt (NVFP4, 43 GiB) | 524288 | 5060 Ti 16G |
+| Strata | 0.2.28 (engine 0.1.75.1) | official `Compact.strata` + PLE-Q8; uncensored Jimesarrice build | 524288 | 5060 Ti 16G |
+| oMLX | 0.8.6rc1 | j4n4 oQ4e-MTP (33 GB, uncensored) | 524288 | Mac Studio M3 Ultra 512G |
+
 ## Measured results (check dates per section; never mixed across weights, see 〈Known limits〉)
 
 | Section | Platform / paper | Naked | With contract | Delta |
@@ -127,6 +135,8 @@ Estimated from single-turn long-output rows in both archived result files (compl
 ### History
 
 - For v1.2's per-item effect, see the v1.2 column above and the per-item table; the 8 target items still fail at pass@1 — this is the **forward-looking part** (pending pass@3 or future-model validation) and does not affect v1.2's official status (safe to deploy, no format regressions; see the v1.2 release notes).
+- v1.3 (2026-12-07): the same contract on Strata, verified on both official and uncensored packs; Loop falsified (zero difference in 12 comparisons, off).
+- v1.4 (2026-12-09): the contract on oMLX, Mac 4-run batch 83->99 / 60->72; HOPS-004 single probe flipped from FAIL to PASS.
 
 ## Known limits (next to the scores, not hidden)
 1. V2-Q036 is a real error (valid_count 10 vs 5): the model's topology-counting weakness, outside contract scope.
@@ -139,7 +149,7 @@ Estimated from single-turn long-output rows in both archived result files (compl
 - To install: 〈Installation〉 below (pick a backend first: 1A / 1B / 1C)
 - To see scores: the 〈Measured results〉 table above, then each version section; per-item speeds: [v1.4 SPEED](./v1.4/omlx/SPEED.en.md), [`catalogue/speed.md`](./catalogue/speed.md)
 - To understand why: [v1 release notes](./v1/RELEASE.md) (why an encoder patch instead of Jinja)
-- Pitfall lookup: [PITFALLS.md](./PITFALLS.md) (8 entries incl. NQ4-008 oMLX trust)
+- Pitfall lookup: [PITFALLS.md](./PITFALLS.md) (NQ4-001–NQ4-008; if something breaks, check the [TROUBLESHOOTING.md](./TROUBLESHOOTING.md) symptom table first)
 - Per-question records: [catalogue/](./catalogue/INDEX.md) (114 items), [SOURCES.md](./SOURCES.md) (sources and evidence boundaries)
 - Release notes: [v1](./v1/RELEASE.md) / [v1.1](./v1.1/RELEASE.md) / [v1.2](./v1.2/RELEASE.md) / [v1.3](./v1.3/RELEASE.md) / [v1.4](./v1.4/omlx/RELEASE.md) (incl. [oMLX install](./v1.4/omlx/INSTALL.md))
 

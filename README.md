@@ -30,6 +30,14 @@
 | v1.3 | 同一份合約支援兩個後端：basalt（沿用 v1～v1.2）＋**strata（Jinja 模板注入）** | `v1.3/` |
 | v1.4 | v1.3 合約的 oMLX 落地（`encoding_qwen4.py`；定調 v1.4＝v13 那套，v12 留相容） | `v1.4/` |
 
+## 驗證環境（可重現性：引擎版本 pin 在此，升級先對版本）
+
+| 後端 | 引擎 | 權重 | ctx | 驗證機 |
+|---|---|---|---|---|
+| basalt | main@89c9403 | jesdga/Qwen4-35B-A3B-Basalt（NVFP4，43GiB） | 524288 | 5060 Ti 16G |
+| Strata | 0.2.28（engine 0.1.75.1） | 官方 `Compact.strata`＋PLE-Q8；破解版 Jimesarrice uncensored | 524288 | 5060 Ti 16G |
+| oMLX | 0.8.6rc1 | j4n4 oQ4e-MTP（33G，uncensored） | 524288 | Mac Studio M3 Ultra 512G |
+
 ## 實測成績（核對日期見各節；跨權重不混算，見〈已知限制〉）
 
 | 節 | 平台／卷 | 裸考 | 有合約 | 差 |
@@ -127,6 +135,8 @@ v1.2 **5/5 全對**，裸考 2/5；有／無合約吞吐一致（~4.1–4.4K t/s
 ### 歷史
 
 - v1.2 的逐題效果見上表 v1.2 注入欄與逐題明細；8 個目標題在 pass@1 下仍 FAIL——此屬**前瞻部分**（待 pass@3 或未來模型驗證），不影響 v1.2 作為正式版（部署安全、格式無退化，詳見 v1.2 RELEASE）。
+- v1.3（2026-12-07）：同一份合約上 Strata，官方包＋破解版雙驗證，Loop 證偽（12 組零差異，關）。
+- v1.4（2026-12-09）：合約上 oMLX，Mac 四跑 83→99／60→72；HOPS-004 單題驗證由 FAIL 翻 PASS。
 
 ## 已知限制（跟成績放一起，不藏）
 1. V2-Q036 計數真錯（valid_count 答 10，正解 5）：模型本身的拓撲計數弱，不在合約能力範圍。
@@ -139,7 +149,7 @@ v1.2 **5/5 全對**，裸考 2/5；有／無合約吞吐一致（~4.1–4.4K t/s
 - 想裝：下文〈安裝方式〉（先選後端 1A／1B／1C）
 - 想看分數：上表〈實測成績一覽〉→ 各版本節；分速表見 [v1.4 SPEED](./v1.4/omlx/SPEED.md)、[`catalogue/speed.md`](./catalogue/speed.md)
 - 想懂原理：[v1 版自述](./v1/RELEASE.md)（為什麼是 encoder 補丁不是 Jinja)
-- 踩坑速查：[PITFALLS.md](./PITFALLS.md)（NQ4-008 oMLX trust 等 8 條）
+- 踩坑速查：[PITFALLS.md](./PITFALLS.md)（NQ4-001～NQ4-008；出問題先看 [TROUBLESHOOTING.md](./TROUBLESHOOTING.md) 症狀表）
 - 逐題紀錄：[catalogue/](./catalogue/INDEX.md)（114 題）、[SOURCES.md](./SOURCES.md)（來源與證據邊界）
 - 版本自述：[v1](./v1/RELEASE.md)／[v1.1](./v1.1/RELEASE.md)／[v1.2](./v1.2/RELEASE.md)／[v1.3](./v1.3/RELEASE.md)／[v1.4](./v1.4/omlx/RELEASE.md)（含 [oMLX 安裝](./v1.4/omlx/INSTALL.md)）
 
