@@ -25,7 +25,18 @@ Raw fails 192K on both papers (4/5); v1.4 sweeps 5/5 on both. Short-prompt prefi
 | HLOG-002 | 7910 | 1421 | long output |
 | R7T-08 | 7085 | 2058 | tool multi-turn fixed (slow but right) |
 
-## Reading
+## decode (long single-turn items, completion / wall, tok/s)
 
-- The slowest items are either long-output (R3L / R2L / R2C families) or multi-turn recoveries: raw hands in one round (fast and wrong); v1.4 runs the full turns (slow and right).
-- Fast items are within one round of each other; nearly all of the 2.2x total gap comes from the items above.
+| Item (complex, same turns) | raw | v1.4 |
+|---|---|---|
+| R3L-01 (same 2048-token cap) | 156.4 | 57.1 |
+| R2L-05 (same 2048-token cap) | 158.3 | 76.6 |
+| R2C-02 (code, 541 -> 1170 tokens) | 141.4 | 69.8 |
+| R2C-04 (code, 358 -> 651 tokens) | 136.1 | 79.3 |
+| HLOG-002 (222 -> 420 tokens) | 156.2 | 53.1 |
+
+## Reading (confound stated, not hidden)
+
+1. Same 2048 tokens, same 1 turn, yet v1.4 is 2-2.7x slower — **do not pin all of this on the contract**: raw ran first, v1.4 ran later, and the Mac was fully loaded for 1-2 hours straight, so thermal throttling is not ruled out. The contract itself adds only ~1.3K prompt tokens, which cannot explain 2.7x.
+2. To split the two causes needs an A/B crossover retest (same item, alternating raw <-> v1.4, see who the slowness follows). Until then, this decode column is "pending split": numbers stated, causes not claimed.
+3. v1.4's longer code outputs (541 -> 1170, 358 -> 651) are real: the contract makes it finish the code instead of stopping early. That is behavior improvement, not slowdown.
