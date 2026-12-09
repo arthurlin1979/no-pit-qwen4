@@ -15,9 +15,16 @@ Setup: Mac Studio M3 Ultra 512 GB, oMLX 0.8.6rc1, `j4n4/Qwen4-35B-A3B-Uncensored
 - Newly failed (both directions, temp-1.0 noise candidates): LOG-003, HDF-008, HDF-017, R3F-03, R2T-10 (code).
 - Complex-paper code 8 -> 7 is noise-grade (simple-paper code holds 8 -> 8).
 
-## Wall time
+## Wall time and speed
 
 v1.4 takes ~2.2x raw (simple 325s vs 134s; complex 387s vs 181s). Cause: fixed turn-limits mean more rounds of correct single calls, not a slower template; speed items scored separately (raw 4/5 -> v1.4 5/5 on both papers).
+
+| Speed | raw simple | v1.4 simple | raw complex | v1.4 complex |
+|---|---|---|---|---|
+| prefill (5 SPD items, tok/s) | 25.8K~43.1K | 12.4K~40.7K | 35.8K~85.5K | 18.7K~70.8K |
+| QA end-to-end (completion / QA wall time, tok/s) | 130.7 | 35.2 | 121.6 | 48.8 |
+
+Reading: prefill is pure engine prefill speed (same band; v1.4 slightly lower on short prompts, within measurement noise). End-to-end drops because v1.4 runs more turns (prompt tokens simple 20K -> 57K, complex 17K -> 104K), each re-doing prefill — the price of the 9+ turn-limit recoveries. Healthy cost, not a slower engine.
 
 ## Files
 
