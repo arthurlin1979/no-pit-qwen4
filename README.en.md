@@ -371,4 +371,16 @@ MIT. Third-party boundaries in [NOTICE](./NOTICE) and [THIRD_PARTY_NOTICES.md](.
 ## Scope and maintenance
 - Historical record (measured 2026-12-06), not a standing guarantee; re-apply the patch on every basalt upgrade (see BUILD notes per version).
 - Not in this package: model weights, the pack itself, engine binaries (use upstream links).
-- Siblings: [`no-pit-qwen38`](https://github.com/arthurlin1979/no-pit-qwen38) (qwen3.8 Jinja templates) / [`no-pit-glm`](https://github.com/arthurlin1979/no-pit-glm) / [`no-pit-google-workspace`](https://github.com/arthurlin1979/no-pit-google-workspace).
+
+## The no-pit family
+
+Sibling "no-pit" open-source repos, cross-linked from every homepage:
+
+| Repo | What it covers |
+|---|---|
+| [no-pit-llm-test-100](https://github.com/arthurlin1979/no-pit-llm-test-100) | LLM agent exam: hard v1.3 (100 items) + easy v0.1 (105 items), scorer and benchmark reports |
+| [no-pit-qwen38](https://github.com/arthurlin1979/no-pit-qwen38) | Qwen3.8 output templates (chat template) |
+| [no-pit-qwen4](https://github.com/arthurlin1979/no-pit-qwen4) (this repo) | Qwen4-35B-A3B output-discipline contract (encoder injection + tool discipline) |
+| [no-pit-glm](https://github.com/arthurlin1979/no-pit-glm) | GLM-5.3-Flash three-layer defense (output discipline + OpenAI-compatible proxy) |
+| [no-pit-deepseek](https://github.com/arthurlin1979/no-pit-deepseek) | DeepSeek V4.1 Flash / Maya-DS output contract, slots cache and reapply scripts |
+| [no-pit-google-workspace](https://github.com/arthurlin1979/no-pit-google-workspace) | Google Workspace integration field guide for AI agents |
